@@ -282,6 +282,10 @@ paths:
                       $ref: '#/components/schemas/Option/properties/id'
                     descriptor:
                       $ref: '#/components/schemas/Descriptor'
+                    cancellation:
+                      description: The cancellation details of this order
+                      allOf:
+                        - $ref: '#/components/schemas/Cancellation'
                   required:
                     - order_id
               required:
@@ -359,6 +363,7 @@ paths:
                         - action
                 message:
                   type: object
+                  additionalProperties: false
                   properties:
                     order_id:
                       $ref: '#/components/schemas/Order/properties/id'
@@ -366,6 +371,25 @@ paths:
                       type: array
                       items:
                         $ref: '#/components/schemas/Rating'
+                    rating_entity:
+                      type: string
+                      description: Describes the rating entity for feedback
+                      enum:
+                        - ITEM
+                        - ORDER
+                        - FULFILLMENT
+                        - PROVIDER
+                        - AGENT
+                        - SUPPORT
+                        - BUYER
+                    feedback:
+                      type: array
+                      items:
+                        type: object
+                        additionalProperties: false
+                        properties:
+                          descriptor:
+                            $ref: '#/components/schemas/Descriptor'
               required:
                 - context
                 - message
@@ -396,6 +420,7 @@ paths:
                         - action
                 message:
                   type: object
+                  additionalProperties: false
                   properties:
                     support:
                       $ref: '#/components/schemas/Support'
@@ -729,6 +754,7 @@ paths:
                       required:
                         - action
                 message:
+                  additionalProperties: false
                   type: object
                   properties:
                     order_id:
@@ -737,6 +763,24 @@ paths:
                       type: array
                       items:
                         $ref: '#/components/schemas/Rating'
+                    rating_entity:
+                      type: string
+                      description: Describes the rating entity for feedback
+                    feedback:
+                      type: array
+                      items:
+                        allOf:
+                          - $ref: '#/components/schemas/Descriptor'
+                          - type: object
+                            properties:
+                              ref_id:
+                                type: string
+                                description: Reference ID associated with the feedback.
+                              ref_type:
+                                type: string
+                                description: >-
+                                  Type of reference associated with the
+                                  feedback.
                 error:
                   $ref: '#/components/schemas/Error'
               required:
@@ -1246,7 +1290,6 @@ components:
     Descriptor:
       description: Physical description of something.
       type: object
-      additionalProperties: false
       properties:
         name:
           type: string
@@ -1370,8 +1413,7 @@ components:
         data:
           description: The form submission data
           type: object
-          additionalProperties:
-            type: string
+          additionalProperties: true
         mime_type:
           description: >-
             This field indicates the nature and format of the form received by
@@ -1382,9 +1424,10 @@ components:
             - text/html
             - application/html
             - application/xml
+            - none
         resubmit:
           type: boolean
-        multiple_sumbissions:
+        multiple_submissions:
           type: boolean
     Fulfillment:
       description: Describes how a an order will be rendered/fulfilled to the end-customer
@@ -1686,6 +1729,10 @@ components:
           description: The selling quantity of the item
           allOf:
             - $ref: '#/components/schemas/ItemQuantity'
+        margin:
+          description: The selling margin of the item
+          allOf:
+            - $ref: '#/components/schemas/ItemQuantity'
         category_ids:
           description: Categories this item can be listed under
           type: array
@@ -1787,6 +1834,23 @@ components:
           type: array
           items:
             $ref: '#/components/schemas/TagGroup'
+        creds:
+          type: array
+          items:
+            $ref: '#/components/schemas/Credential'
+        convenience_terms:
+          description: Convenience fee of this item
+          type: array
+          items:
+            description: >-
+              Describes the convenience terms of an item or an order. This can
+              be referenced at an item or order level.
+            type: object
+            additionalProperties: false
+            properties:
+              convenience_eligible:
+                description: Indicates if convenience fee is eligible
+                type: boolean
     Location:
       description: The physical location of something
       type: object
@@ -1842,6 +1906,14 @@ components:
           description: The rating of this location
           allOf:
             - $ref: '#/components/schemas/Rating/properties/value'
+        time:
+          description: >-
+            Temporal attributes of this item. This property is used when the
+            item exists on the catalog only for a limited period of time.
+          type: array
+          items:
+            allOf:
+              - $ref: '#/components/schemas/Time'
     MediaFile:
       description: This object contains a url to a media file.
       type: object
@@ -2141,17 +2213,20 @@ components:
         type:
           type: string
           enum:
-            - PRE-ORDER
-            - PRE-FULFILLMENT
-            - ON-FULFILLMENT
-            - POST-FULFILLMENT
-            - ON-ORDER
-            - PART-PAYMENT
+            - PRE_ORDER
+            - PRE_FULFILLMENT
+            - ON_FULFILLMENT
+            - POST_FULFILLMENT
+            - ON_ORDER
+            - PART_PAYMENT
+            - ON_CANCELLATION
+            - POST_CANCELLATION
+            - REFUND
         status:
           type: string
           enum:
             - PAID
-            - NOT-PAID
+            - NOT_PAID
         time:
           $ref: '#/components/schemas/Time'
         tags:
@@ -2221,6 +2296,8 @@ components:
           type: array
           items:
             $ref: '#/components/schemas/TagGroup'
+        descriptor:
+          $ref: '#/components/schemas/Descriptor'
     Price:
       description: Describes the price of a product or service
       type: object
@@ -2349,6 +2426,7 @@ components:
             - PROVIDER
             - AGENT
             - SUPPORT
+            - BUYER
         id:
           description: Id of the object being rated
           type: string
@@ -2359,6 +2437,30 @@ components:
             also contain an inequality expression containing logical operators
             like && and ||.
           type: string
+        ref_type:
+          description: Reference object to which we are rating
+          type: string
+          enum:
+            - ITEM
+            - ORDER
+            - FULFILLMENT
+            - PROVIDER
+            - AGENT
+            - SUPPORT
+            - DELIVERY
+            - PACKAGING
+            - BUYER
+        ref_id:
+          description: Reference id of the ref_type
+          type: string
+        feedback:
+          description: feedback for rating
+          type: string
+        feedback_form:
+          description: >-
+            A feedback form to allow the user to provide additional information
+            on the rating provided
+          $ref: '#/components/schemas/Form'
     Region:
       description: >-
         Describes an arbitrary region of space. The network policy should
@@ -2572,6 +2674,10 @@ components:
         url:
           type: string
           format: uri
+        descriptor:
+          $ref: '#/components/schemas/Descriptor'
+        ref_type:
+          type: string
     Tag:
       description: >-
         Describes a tag. This is used to contain extended metadata. This object
@@ -3012,9 +3118,9 @@ x-enum:
           fulfillments: *ref_3
           payments: &ref_5
             status:
-              - code: NOT-PAID
+              - code: NOT_PAID
                 description: >-
-                  NOT-PAID indicates a payment status where the payment process
+                  NOT_PAID indicates a payment status where the payment process
                   has not been completed.
                 reference: <PR/Issue/Discussion Links md format text
               - code: PAID
@@ -3030,16 +3136,16 @@ x-enum:
                 description: Describes when the buyer app is collecting the payment.
                 reference: <PR/Issue/Discussion Links md format text
             type:
-              - code: PRE-ORDER
+              - code: PRE_ORDER
                 description: Payment occurs prior to order placement.
                 reference: <PR/Issue/Discussion Links md format text
-              - code: ON-FULFILLMENT
+              - code: ON_FULFILLMENT
                 description: Payment occurs upon completion of the journey.
                 reference: <PR/Issue/Discussion Links md format text
               - code: POST-FULFILLMENT
                 description: Payment occurs after the completion of the journey.
                 reference: <PR/Issue/Discussion Links md format text
-              - code: PART-PAYMENT
+              - code: PART_PAYMENT
                 description: Describe the type of payment.
                 reference: <PR/Issue/Discussion Links md format text
           locations:
@@ -3309,21 +3415,21 @@ x-tags:
                 - code: SETTLEMENT_AMOUNT
                   description: Denotes settlement amount
                   reference: <PR/Issue/Discussion Links md format text>
-            - code: LINKED-PAYMENTS
+            - code: LINKED_PAYMENTS
               description: Describes the linked payments
               reference: <PR/Issue/Discussion Links md format text>
               list:
                 - code: pymnt-4
                   description: Describes the info about adults
                   reference: <PR/Issue/Discussion Links md format text>
-            - code: ADV-DEPOSIT
+            - code: ADV_DEPOSIT
               description: Describes advance deposits for a payment
               reference: <PR/Issue/Discussion Links md format text>
               list: &ref_8
                 - code: AMOUNT
                   description: Describes amount for deposit
                   reference: <PR/Issue/Discussion Links md format text>
-            - code: FINAL-PAYMENT
+            - code: FINAL_PAYMENT
               description: Describes the final payment
               reference: <PR/Issue/Discussion Links md format text>
               list: *ref_8
@@ -4029,24 +4135,19 @@ x-flows:
                     code: HOTEL
                 tags:
                   - descriptor:
+                      name: BAP Terms of Engagement
                       code: BAP_TERMS
-                    list:
-                      - descriptor:
-                          code: STATIC_TERMS
-                        value: ''
-                      - descriptor:
-                          code: STATIC_TERMS_NEW
-                        value: >-
-                          https://github.com/ONDC-Official/static-terms//buyerNP_BNP/1.0/tc.pdf
-                      - descriptor:
-                          code: EFFECTIVE_DATE
-                        value: '2024-01-01T00:00:00.000Z'
-                  - descriptor:
-                      code: BUYER_FINDER_FEES
+                    display: false
                     list:
                       - descriptor:
                           code: BUYER_FINDER_FEES_PERCENTAGE
-                        value: '3'
+                        value: '1'
+                      - descriptor:
+                          code: DELAY_INTEREST
+                        value: '5'
+                      - descriptor:
+                          code: STATIC_TERMS
+                        value: https://example-test-bap.com/static-terms.txt
       - summary: Get a list of all the accommodations in that particular city
         api: on_search
         details:
@@ -4094,6 +4195,7 @@ x-flows:
                   long_desc: 'ONDC Hotel Groups is a Hotel Aggregator '
                   images:
                     - url: https://remote-image.ondc.hotelbpp.com
+                      size_type: xs
                 providers:
                   - id: P1
                     time:
@@ -4109,7 +4211,9 @@ x-flows:
                         enjoyment of your experience
                       images:
                         - url: https://remote-image-ABC.ondc.hotelbpp.com
+                          size_type: xs
                         - url: https://remote-image-ABC-2.ondc.hotelbpp.com
+                          size_type: xs
                     locations:
                       - id: L1
                         gps: 12.889849, 78.006663
@@ -4129,11 +4233,11 @@ x-flows:
                           name: Family Suite
                     payments:
                       - id: pymnt-1
-                        type: PRE-ORDER
+                        type: PRE_ORDER
                       - id: pymnt-2
-                        type: ON-FULFILLMENT
+                        type: ON_FULFILLMENT
                       - id: pymnt-3
-                        type: PART-PAYMENT
+                        type: PART_PAYMENT
                 tags:
                   - descriptor:
                       code: PAGINATION
@@ -4146,6 +4250,29 @@ x-flows:
                       - descriptor:
                           code: MAX_PAGE_NUMBER
                         value: '3'
+                  - descriptor:
+                      code: BPP_TERMS
+                      name: BPP Terms of Engagement
+                    display: false
+                    list:
+                      - descriptor:
+                          code: BUYER_FINDER_FEES_PERCENTAGE
+                        value: '1'
+                      - descriptor:
+                          code: SETTLEMENT_WINDOW
+                        value: P30D
+                      - descriptor:
+                          code: SETTLEMENT_BASIS
+                        value: INVOICE_RECEIPT
+                      - descriptor:
+                          code: MANDATORY_ARBITRATION
+                        value: 'TRUE'
+                      - descriptor:
+                          code: COURT_JURISDICTION
+                        value: New Delhi
+                      - descriptor:
+                          code: STATIC_TERMS
+                        value: https://api.example-bpp.com/booking/terms
       - summary: Get a list of all the accommodations in that particular city
         api: on_search
         details:
@@ -4193,6 +4320,7 @@ x-flows:
                   long_desc: 'ONDC Hotel Groups is a Hotel Aggregator '
                   images:
                     - url: https://remote-image.ondc.hotelbpp.com
+                      size_type: xs
                 providers:
                   - id: P1
                     time:
@@ -4208,7 +4336,9 @@ x-flows:
                         enjoyment of your experience
                       images:
                         - url: https://remote-image-ABC.ondc.hotelbpp.com
+                          size_type: xs
                         - url: https://remote-image-ABC-2.ondc.hotelbpp.com
+                          size_type: xs
                     locations:
                       - id: L1
                         gps: 12.889849, 78.006663
@@ -4228,11 +4358,11 @@ x-flows:
                           name: Family Suite
                     payments:
                       - id: pymnt-1
-                        type: PRE-ORDER
+                        type: PRE_ORDER
                       - id: pymnt-2
-                        type: ON-FULFILLMENT
+                        type: ON_FULFILLMENT
                       - id: pymnt-3
-                        type: PART-PAYMENT
+                        type: PART_PAYMENT
                     items:
                       - id: Accommodation-1
                         time:
@@ -4247,7 +4377,9 @@ x-flows:
                             content_type: application/json
                           images:
                             - url: https://remote-image-Acc-1-1.ondc.hotelbpp.com
+                              size_type: xs
                             - url: https://remote-image-Acc-1-2.ondc.hotelbpp.com
+                              size_type: xs
                         price:
                           currency: INR
                           value: '2000.00'
@@ -4353,7 +4485,9 @@ x-flows:
                             content_type: application/json
                           images:
                             - url: https://remote-image-Acc-2-1.ondc.hotelbpp.com
+                              size_type: xs
                             - url: https://remote-image-Acc-2-2.ondc.hotelbpp.com
+                              size_type: xs
                         price:
                           currency: INR
                           value: '7000.00'
@@ -4435,7 +4569,9 @@ x-flows:
                             content_type: application/json
                           images:
                             - url: https://remote-image-Acc-2-1.ondc.hotelbpp.com
+                              size_type: xs
                             - url: https://remote-image-Acc-2-2.ondc.hotelbpp.com
+                              size_type: xs
                         price:
                           currency: INR
                           value: '6000.00'
@@ -4537,6 +4673,29 @@ x-flows:
                       - descriptor:
                           code: MAX_PAGE_NUMBER
                         value: '3'
+                  - descriptor:
+                      code: BPP_TERMS
+                      name: BPP Terms of Engagement
+                    display: false
+                    list:
+                      - descriptor:
+                          code: BUYER_FINDER_FEES_PERCENTAGE
+                        value: '1'
+                      - descriptor:
+                          code: SETTLEMENT_WINDOW
+                        value: P30D
+                      - descriptor:
+                          code: SETTLEMENT_BASIS
+                        value: INVOICE_RECEIPT
+                      - descriptor:
+                          code: MANDATORY_ARBITRATION
+                        value: 'TRUE'
+                      - descriptor:
+                          code: COURT_JURISDICTION
+                        value: New Delhi
+                      - descriptor:
+                          code: STATIC_TERMS
+                        value: https://api.example-bpp.com/booking/terms
       - summary: Get a list of all the accommodations in that particular city
         api: on_search
         details:
@@ -4585,6 +4744,7 @@ x-flows:
                   long_desc: 'ONDC Hotel Groups is a Hotel Aggregator '
                   images:
                     - url: https://remote-image.ondc.hotelbpp.com
+                      size_type: xs
                 providers:
                   - id: P1
                     time:
@@ -4600,7 +4760,9 @@ x-flows:
                         enjoyment of your experience
                       images:
                         - url: https://remote-image-ABC.ondc.hotelbpp.com
+                          size_type: xs
                         - url: https://remote-image-ABC-2.ondc.hotelbpp.com
+                          size_type: xs
                     locations:
                       - id: L1
                         gps: 12.889849, 78.006663
@@ -4620,11 +4782,11 @@ x-flows:
                           name: Family Suite
                     payments:
                       - id: pymnt-1
-                        type: PRE-ORDER
+                        type: PRE_ORDER
                       - id: pymnt-2
-                        type: ON-FULFILLMENT
+                        type: ON_FULFILLMENT
                       - id: pymnt-3
-                        type: PART-PAYMENT
+                        type: PART_PAYMENT
                     items:
                       - id: Accommodation-1
                         time:
@@ -4639,7 +4801,9 @@ x-flows:
                             content_type: application/json
                           images:
                             - url: https://remote-image-Acc-1-1.ondc.hotelbpp.com
+                              size_type: xs
                             - url: https://remote-image-Acc-1-2.ondc.hotelbpp.com
+                              size_type: xs
                         price:
                           currency: INR
                           value: '2000.00'
@@ -4745,7 +4909,9 @@ x-flows:
                             content_type: application/json
                           images:
                             - url: https://remote-image-Acc-2-1.ondc.hotelbpp.com
+                              size_type: xs
                             - url: https://remote-image-Acc-2-2.ondc.hotelbpp.com
+                              size_type: xs
                         price:
                           currency: INR
                           value: '7000.00'
@@ -4827,7 +4993,9 @@ x-flows:
                             content_type: application/json
                           images:
                             - url: https://remote-image-Acc-2-1.ondc.hotelbpp.com
+                              size_type: xs
                             - url: https://remote-image-Acc-2-2.ondc.hotelbpp.com
+                              size_type: xs
                         price:
                           currency: INR
                           value: '6000.00'
@@ -4929,6 +5097,29 @@ x-flows:
                       - descriptor:
                           code: MAX_PAGE_NUMBER
                         value: '3'
+                  - descriptor:
+                      code: BPP_TERMS
+                      name: BPP Terms of Engagement
+                    display: false
+                    list:
+                      - descriptor:
+                          code: BUYER_FINDER_FEES_PERCENTAGE
+                        value: '1'
+                      - descriptor:
+                          code: SETTLEMENT_WINDOW
+                        value: P30D
+                      - descriptor:
+                          code: SETTLEMENT_BASIS
+                        value: INVOICE_RECEIPT
+                      - descriptor:
+                          code: MANDATORY_ARBITRATION
+                        value: 'TRUE'
+                      - descriptor:
+                          code: COURT_JURISDICTION
+                        value: New Delhi
+                      - descriptor:
+                          code: STATIC_TERMS
+                        value: https://api.example-bpp.com/booking/terms
       - summary: Get a list of all the accommodations in that particular city
         api: on_search
         details:
@@ -4978,6 +5169,7 @@ x-flows:
                   long_desc: 'ONDC Hotel Groups is a Hotel Aggregator '
                   images:
                     - url: https://remote-image.ondc.hotelbpp.com
+                      size_type: xs
                 providers:
                   - id: P1
                     time:
@@ -4993,7 +5185,9 @@ x-flows:
                         enjoyment of your experience
                       images:
                         - url: https://remote-image-ABC.ondc.hotelbpp.com
+                          size_type: xs
                         - url: https://remote-image-ABC-2.ondc.hotelbpp.com
+                          size_type: xs
                     locations:
                       - id: L1
                         gps: 12.889849, 78.006663
@@ -5013,11 +5207,11 @@ x-flows:
                           name: Family Suite
                     payments:
                       - id: pymnt-1
-                        type: PRE-ORDER
+                        type: PRE_ORDER
                       - id: pymnt-2
-                        type: ON-FULFILLMENT
+                        type: ON_FULFILLMENT
                       - id: pymnt-3
-                        type: PART-PAYMENT
+                        type: PART_PAYMENT
                     items:
                       - id: Accommodation-1
                         time:
@@ -5032,7 +5226,9 @@ x-flows:
                             content_type: application/json
                           images:
                             - url: https://remote-image-Acc-1-1.ondc.hotelbpp.com
+                              size_type: xs
                             - url: https://remote-image-Acc-1-2.ondc.hotelbpp.com
+                              size_type: xs
                         price:
                           currency: INR
                           value: '2000.00'
@@ -5138,7 +5334,9 @@ x-flows:
                             content_type: application/json
                           images:
                             - url: https://remote-image-Acc-2-1.ondc.hotelbpp.com
+                              size_type: xs
                             - url: https://remote-image-Acc-2-2.ondc.hotelbpp.com
+                              size_type: xs
                         price:
                           currency: INR
                           value: '7000.00'
@@ -5220,7 +5418,9 @@ x-flows:
                             content_type: application/json
                           images:
                             - url: https://remote-image-Acc-2-1.ondc.hotelbpp.com
+                              size_type: xs
                             - url: https://remote-image-Acc-2-2.ondc.hotelbpp.com
+                              size_type: xs
                         price:
                           currency: INR
                           value: '6000.00'
@@ -5322,6 +5522,29 @@ x-flows:
                       - descriptor:
                           code: MAX_PAGE_NUMBER
                         value: '3'
+                  - descriptor:
+                      code: BPP_TERMS
+                      name: BPP Terms of Engagement
+                    display: false
+                    list:
+                      - descriptor:
+                          code: BUYER_FINDER_FEES_PERCENTAGE
+                        value: '1'
+                      - descriptor:
+                          code: SETTLEMENT_WINDOW
+                        value: P30D
+                      - descriptor:
+                          code: SETTLEMENT_BASIS
+                        value: INVOICE_RECEIPT
+                      - descriptor:
+                          code: MANDATORY_ARBITRATION
+                        value: 'TRUE'
+                      - descriptor:
+                          code: COURT_JURISDICTION
+                        value: New Delhi
+                      - descriptor:
+                          code: STATIC_TERMS
+                        value: https://api.example-bpp.com/booking/terms
   - summary: Hotel Booking - Purhcase Journey
     details:
       - description: >-
@@ -5397,7 +5620,7 @@ x-flows:
         example:
           summary: search by provider
           description: search by provider (id or name)
-          value: &ref_20
+          value: &ref_21
             context:
               domain: ONDC:TRV13
               location:
@@ -5437,24 +5660,19 @@ x-flows:
                         area_code: '560100'
                 tags:
                   - descriptor:
+                      name: BAP Terms of Engagement
                       code: BAP_TERMS
-                    list:
-                      - descriptor:
-                          code: STATIC_TERMS
-                        value: ''
-                      - descriptor:
-                          code: STATIC_TERMS_NEW
-                        value: >-
-                          https://github.com/ONDC-Official/static-terms//buyerNP_BNP/1.0/tc.pdf
-                      - descriptor:
-                          code: EFFECTIVE_DATE
-                        value: '2024-01-01T00:00:00.000Z'
-                  - descriptor:
-                      code: BUYER_FINDER_FEES
+                    display: false
                     list:
                       - descriptor:
                           code: BUYER_FINDER_FEES_PERCENTAGE
-                        value: '3'
+                        value: '1'
+                      - descriptor:
+                          code: DELAY_INTEREST
+                        value: '5'
+                      - descriptor:
+                          code: STATIC_TERMS
+                        value: https://example-test-bap.com/static-terms.txt
       - summary: Get a list of all the accommodations from that particular provider
         api: on_search
         details:
@@ -5500,6 +5718,7 @@ x-flows:
                   long_desc: 'ONDC Hotel Groups is a Hotel Aggregator '
                   images:
                     - url: https://remote-image.ondc.hotelbpp.com
+                      size_type: xs
                 providers:
                   - id: P1
                     time:
@@ -5515,7 +5734,9 @@ x-flows:
                         enjoyment of your experience
                       images:
                         - url: https://remote-image-ABC.ondc.hotelbpp.com
+                          size_type: xs
                         - url: https://remote-image-ABC-2.ondc.hotelbpp.com
+                          size_type: xs
                     locations:
                       - id: L1
                         gps: 12.889849, 78.006663
@@ -5535,11 +5756,11 @@ x-flows:
                           name: Family Suite
                     payments:
                       - id: pymnt-1
-                        type: PRE-ORDER
+                        type: PRE_ORDER
                       - id: pymnt-2
-                        type: ON-FULFILLMENT
+                        type: ON_FULFILLMENT
                       - id: pymnt-3
-                        type: PART-PAYMENT
+                        type: PART_PAYMENT
                     items:
                       - id: Accommodation-1
                         time:
@@ -5554,7 +5775,9 @@ x-flows:
                             content_type: application/json
                           images:
                             - url: https://remote-image-Acc-1-1.ondc.hotelbpp.com
+                              size_type: xs
                             - url: https://remote-image-Acc-1-2.ondc.hotelbpp.com
+                              size_type: xs
                         price:
                           currency: INR
                           value: '2000.00'
@@ -5660,7 +5883,9 @@ x-flows:
                             content_type: application/json
                           images:
                             - url: https://remote-image-Acc-2-1.ondc.hotelbpp.com
+                              size_type: xs
                             - url: https://remote-image-Acc-2-2.ondc.hotelbpp.com
+                              size_type: xs
                         price:
                           currency: INR
                           value: '7000.00'
@@ -5742,7 +5967,9 @@ x-flows:
                             content_type: application/json
                           images:
                             - url: https://remote-image-Acc-2-1.ondc.hotelbpp.com
+                              size_type: xs
                             - url: https://remote-image-Acc-2-2.ondc.hotelbpp.com
+                              size_type: xs
                         price:
                           currency: INR
                           value: '6000.00'
@@ -5829,6 +6056,30 @@ x-flows:
                               code: WASHING_MACHINE
                           - descriptor:
                               code: COOKING_APPLIANCES
+                tags:
+                  - descriptor:
+                      code: BPP_TERMS
+                      name: BPP Terms of Engagement
+                    display: false
+                    list:
+                      - descriptor:
+                          code: BUYER_FINDER_FEES_PERCENTAGE
+                        value: '1'
+                      - descriptor:
+                          code: SETTLEMENT_WINDOW
+                        value: P30D
+                      - descriptor:
+                          code: SETTLEMENT_BASIS
+                        value: INVOICE_RECEIPT
+                      - descriptor:
+                          code: MANDATORY_ARBITRATION
+                        value: 'TRUE'
+                      - descriptor:
+                          code: COURT_JURISDICTION
+                        value: New Delhi
+                      - descriptor:
+                          code: STATIC_TERMS
+                        value: https://api.example-bpp.com/booking/terms
       - summary: Selection of specific service
         api: select
         details:
@@ -5847,7 +6098,7 @@ x-flows:
                 Buyer Platform (BAP)-->>Seller Platform (BPP): ACK
         reference: if any
         example:
-          value: &ref_22
+          value: &ref_23
             context:
               domain: ONDC:TRV13
               location:
@@ -5913,7 +6164,7 @@ x-flows:
                 end
         reference: if any
         example:
-          value: &ref_28
+          value: &ref_26
             context:
               domain: ONDC:TRV13
               location:
@@ -6008,7 +6259,8 @@ x-flows:
                     currency: INR
                     value: '3025.00'
                   breakup:
-                    - item:
+                    - title: BASE_PRICE
+                      item:
                         id: Accommodation-1
                         quantity:
                           selected:
@@ -6016,42 +6268,50 @@ x-flows:
                         price:
                           currency: INR
                           value: '2000.00'
+                      price:
+                        currency: INR
+                        value: '2000.00'
+                    - title: ADD_ONS
+                      item:
+                        id: Accommodation-1
                         add_ons:
                           - id: full-board
-                            price:
-                              currency: INR
-                              value: '500.00'
-                      title: >-
-                        Deluxe Room accommodation with all meals included
-                        (breakfast, lunch, and dinner)
                       price:
                         currency: INR
-                        value: '2500.00'
-                    - title: Service Tax @ 9%
+                        value: '500.00'
+                    - title: TAX
+                      item:
+                        id: Accommodation-1
+                        tags:
+                          - descriptor:
+                              code: TAX
+                            list:
+                              - descriptor:
+                                  name: service tax
+                                value: 9 %
+                              - descriptor:
+                                  name: gst
+                                value: 12 %
                       price:
                         currency: INR
-                        value: '225'
-                    - title: GST @ 12%
-                      price:
-                        currency: INR
-                        value: '300'
+                        value: '525'
                   ttl: P1D
                 payments:
                   - id: pymnt-1
-                    type: PRE-ORDER
+                    type: PRE_ORDER
                     tags:
                       - descriptor:
                           code: FULL-PAYMENT
                   - id: pymnt-2
-                    type: ON-FULFILLMENT
+                    type: ON_FULFILLMENT
                     tags:
                       - descriptor:
                           code: FULL-PAYMENT
                   - id: pymnt-3
-                    type: PART-PAYMENT
+                    type: PART_PAYMENT
                     tags:
                       - descriptor:
-                          code: LINKED-PAYMENTS
+                          code: LINKED_PAYMENTS
                         list:
                           - descriptor:
                               code: pymnt-4
@@ -6060,18 +6320,18 @@ x-flows:
                               code: pymnt-5
                             value: '2'
                   - id: pymnt-4
-                    type: PRE-ORDER
+                    type: PRE_ORDER
                     tags:
                       - descriptor:
-                          code: ADV-DEPOSIT
+                          code: ADV_DEPOSIT
                     params:
                       currency: INR
                       amount: '2000.00'
                   - id: pymnt-5
-                    type: ON-FULFILLMENT
+                    type: ON_FULFILLMENT
                     tags:
                       - descriptor:
-                          code: FINAL-PAYMENT
+                          code: FINAL_PAYMENT
                     params:
                       amount: '1025.00'
                       currency: INR
@@ -6093,7 +6353,7 @@ x-flows:
                 Buyer Platform (BAP)-->>Seller Platform (BPP): ACK
         reference: if any
         example:
-          value: &ref_24
+          value: &ref_25
             context:
               domain: ONDC:TRV13
               location:
@@ -6126,11 +6386,11 @@ x-flows:
                       - id: full-board
                 payments:
                   - id: pymnt-3
-                    type: PART-PAYMENT
-                    status: NOT-PAID
+                    type: PART_PAYMENT
+                    status: NOT_PAID
                     tags:
                       - descriptor:
-                          code: LINKED-PAYMENTS
+                          code: LINKED_PAYMENTS
                         list:
                           - descriptor:
                               code: pymnt-4
@@ -6139,20 +6399,20 @@ x-flows:
                               code: pymnt-5
                             value: '2'
                   - id: pymnt-4
-                    type: PRE-ORDER
+                    type: PRE_ORDER
                     collected_by: BAP
                     tags:
                       - descriptor:
-                          code: ADV-DEPOSIT
+                          code: ADV_DEPOSIT
                     params:
                       amount: '2000.00'
                       currency: INR
                   - id: pymnt-5
-                    type: ON-FULFILLMENT
+                    type: ON_FULFILLMENT
                     collected_by: BPP
                     tags:
                       - descriptor:
-                          code: FINAL-PAYMENT
+                          code: FINAL_PAYMENT
                     params:
                       amount: '1025.00'
                       currency: INR
@@ -6190,23 +6450,33 @@ x-flows:
                 tags:
                   - descriptor:
                       code: BAP_TERMS
-                    list:
-                      - descriptor:
-                          code: STATIC_TERMS
-                        value: ''
-                      - descriptor:
-                          code: STATIC_TERMS_NEW
-                        value: >-
-                          https://github.com/ONDC-Official/NP-Static-Terms/buyerNP_BNP/1.0/tc.pdf
-                      - descriptor:
-                          code: EFFECTIVE_DATE
-                        value: '2024-01-01T00:00:00.000Z'
-                  - descriptor:
-                      code: BUYER_FINDER_FEES
+                      name: BAP Terms of Engagemen
+                    display: false
                     list:
                       - descriptor:
                           code: BUYER_FINDER_FEES_PERCENTAGE
-                        value: '3'
+                        value: '1'
+                      - descriptor:
+                          code: SETTLEMENT_AMOUNT
+                        value: '12505'
+                      - descriptor:
+                          code: SETTLEMENT_TYPE
+                        value: NEFT
+                      - descriptor:
+                          code: DELAY_INTEREST
+                        value: '2.5'
+                      - descriptor:
+                          code: STATIC_TERMS
+                        value: https://api.example-bap.com/booking/terms
+                      - descriptor:
+                          code: MANDATORY_ARBITRATION
+                        value: 'true'
+                      - descriptor:
+                          code: COURT_JURISDICTION
+                        value: New Delhi
+                      - descriptor:
+                          code: SETTLEMENT_BASIS
+                        value: Delivery
       - summary: Provider platform accepts/appends the terms of orders
         api: on_init
         details:
@@ -6225,7 +6495,7 @@ x-flows:
                 end
         reference: if any
         example:
-          value: &ref_29
+          value: &ref_27
             context:
               domain: ONDC:TRV13
               location:
@@ -6323,7 +6593,8 @@ x-flows:
                     currency: INR
                     value: '3025.00'
                   breakup:
-                    - item:
+                    - title: BASE_PRICE
+                      item:
                         id: Accommodation-1
                         quantity:
                           selected:
@@ -6331,33 +6602,41 @@ x-flows:
                         price:
                           currency: INR
                           value: '2000.00'
+                      price:
+                        currency: INR
+                        value: '2000.00'
+                    - title: ADD_ONS
+                      item:
+                        id: Accommodation-1
                         add_ons:
                           - id: full-board
-                            price:
-                              currency: INR
-                              value: '500.00'
-                      title: >-
-                        Deluxe Room accommodation with all meals included
-                        (breakfast, lunch, and dinner)
                       price:
                         currency: INR
-                        value: '2500.00'
-                    - title: Service Tax @ 9%
+                        value: '500.00'
+                    - title: TAX
+                      item:
+                        id: Accommodation-1
+                        tags:
+                          - descriptor:
+                              code: TAX
+                            list:
+                              - descriptor:
+                                  name: service tax
+                                value: 9 %
+                              - descriptor:
+                                  name: gst
+                                value: 12 %
                       price:
                         currency: INR
-                        value: '225'
-                    - title: GST @ 12%
-                      price:
-                        currency: INR
-                        value: '300'
+                        value: '525'
                   ttl: P1D
                 payments:
                   - id: pymnt-3
-                    type: PART-PAYMENT
-                    status: NOT-PAID
+                    type: PART_PAYMENT
+                    status: NOT_PAID
                     tags:
                       - descriptor:
-                          code: LINKED-PAYMENTS
+                          code: LINKED_PAYMENTS
                         list:
                           - descriptor:
                               code: pymnt-4
@@ -6366,12 +6645,12 @@ x-flows:
                               code: pymnt-5
                             value: '2'
                   - id: pymnt-4
-                    type: PRE-ORDER
-                    status: NOT-PAID
+                    type: PRE_ORDER
+                    status: NOT_PAID
                     collected_by: BAP
                     tags:
                       - descriptor:
-                          code: ADV-DEPOSIT
+                          code: ADV_DEPOSIT
                     params:
                       amount: '2000.00'
                       currency: INR
@@ -6379,12 +6658,12 @@ x-flows:
                       bank_account_number: Bank Account Number of Seller App
                       virtual_payment_address: ' VPA of Seller App'
                   - id: pymnt-5
-                    type: ON-FULFILLMENT
-                    status: NOT-PAID
+                    type: ON_FULFILLMENT
+                    status: NOT_PAID
                     collected_by: BPP
                     tags:
                       - descriptor:
-                          code: FINAL-PAYMENT
+                          code: FINAL_PAYMENT
                     params:
                       amount: '1025.00'
                       currency: INR
@@ -6421,45 +6700,43 @@ x-flows:
                         email: email@ondc.org
                 tags:
                   - descriptor:
-                      code: BAP_TERMS
-                    list:
-                      - descriptor:
-                          code: STATIC_TERMS
-                        value: ''
-                      - descriptor:
-                          code: STATIC_TERMS_NEW
-                        value: >-
-                          https://github.com/ONDC-Official/NP-Static-Terms/buyerNP_BNP/1.0/tc.pdf
-                      - descriptor:
-                          code: EFFECTIVE_DATE
-                        value: '2024-01-01T00:00:00.000Z'
-                  - descriptor:
-                      code: BUYER_FINDER_FEES
+                      code: BPP_TERMS
+                      name: BPP Terms of Engagement
+                    display: false
                     list:
                       - descriptor:
                           code: BUYER_FINDER_FEES_PERCENTAGE
-                        value: '3'
-                  - descriptor:
-                      code: BPP_TERMS
-                    list:
+                        value: '1'
                       - descriptor:
-                          code: MAX_LIABILITY
-                        value: '2'
+                          code: SETTLEMENT_WINDOW
+                        value: PT60M
                       - descriptor:
-                          code: MAX_LIABILITY_CAP
-                        value: '1000.00'
+                          code: SETTLEMENT_BASIS
+                        value: Delivery
+                      - descriptor:
+                          code: SETTLEMENT_TYPE
+                        value: upi
                       - descriptor:
                           code: MANDATORY_ARBITRATION
-                        value: 'false'
+                        value: 'true'
                       - descriptor:
                           code: COURT_JURISDICTION
                         value: New Delhi
                       - descriptor:
                           code: DELAY_INTEREST
-                        value: New Delhi
+                        value: '2.5'
                       - descriptor:
-                          code: TAX_NUMBER
-                        value: GST_NUMBER_SELLERNP
+                          code: STATIC_TERMS
+                        value: https://www.abc.com/settlement-terms/
+                      - descriptor:
+                          code: SETTLEMENT_AMOUNT
+                        value: '12505'
+                      - descriptor:
+                          code: SETTLEMENT_BANK_CODE
+                        value: XXXXXXXX
+                      - descriptor:
+                          code: SETTLEMENT_BANK_ACCOUNT_NUMBER
+                        value: xxxxxxxxxxxxxx
       - summary: Consumer confirms the booking and provides details.
         api: confirm
         details:
@@ -6478,7 +6755,7 @@ x-flows:
                 Buyer Platform (BAP)-->>Seller Platform (BPP): ACK
         reference: if any
         example:
-          value: &ref_23
+          value: &ref_24
             context:
               domain: ONDC:TRV13
               location:
@@ -6514,7 +6791,8 @@ x-flows:
                     currency: INR
                     value: '3025.00'
                   breakup:
-                    - item:
+                    - title: BASE_PRICE
+                      item:
                         id: Accommodation-1
                         quantity:
                           selected:
@@ -6522,33 +6800,41 @@ x-flows:
                         price:
                           currency: INR
                           value: '2000.00'
+                      price:
+                        currency: INR
+                        value: '2000.00'
+                    - title: ADD_ONS
+                      item:
+                        id: Accommodation-1
                         add_ons:
                           - id: full-board
-                            price:
-                              currency: INR
-                              value: '500.00'
-                      title: >-
-                        Deluxe Room accommodation with all meals included
-                        (breakfast, lunch, and dinner)
                       price:
                         currency: INR
-                        value: '2500.00'
-                    - title: Service Tax @ 9%
+                        value: '500.00'
+                    - title: TAX
+                      item:
+                        id: Accommodation-1
+                        tags:
+                          - descriptor:
+                              code: TAX
+                            list:
+                              - descriptor:
+                                  name: service tax
+                                value: 9 %
+                              - descriptor:
+                                  name: gst
+                                value: 12 %
                       price:
                         currency: INR
-                        value: '225'
-                    - title: GST @ 12%
-                      price:
-                        currency: INR
-                        value: '300'
+                        value: '525'
                   ttl: P1D
                 payments:
                   - id: pymnt-3
-                    type: PART-PAYMENT
-                    status: NOT-PAID
+                    type: PART_PAYMENT
+                    status: NOT_PAID
                     tags:
                       - descriptor:
-                          code: LINKED-PAYMENTS
+                          code: LINKED_PAYMENTS
                         list:
                           - descriptor:
                               code: pymnt-4
@@ -6557,12 +6843,12 @@ x-flows:
                               code: pymnt-5
                             value: '2'
                   - id: pymnt-4
-                    type: PRE-ORDER
+                    type: PRE_ORDER
                     status: PAID
                     collected_by: BAP
                     tags:
                       - descriptor:
-                          code: ADV-DEPOSIT
+                          code: ADV_DEPOSIT
                     params:
                       currency: INR
                       amount: '2000.00'
@@ -6571,12 +6857,12 @@ x-flows:
                       bank_account_number: Bank Account Number of Seller App
                       virtual_payment_address: ' VPA of Seller App'
                   - id: pymnt-5
-                    type: ON-FULFILLMENT
-                    status: NOT-PAID
+                    type: ON_FULFILLMENT
+                    status: NOT_PAID
                     collected_by: BPP
                     tags:
                       - descriptor:
-                          code: FINAL-PAYMENT
+                          code: FINAL_PAYMENT
                     params:
                       amount: '1025.00'
                       currency: INR
@@ -6614,46 +6900,71 @@ x-flows:
                 tags:
                   - descriptor:
                       code: BAP_TERMS
-                    list:
-                      - descriptor:
-                          code: STATIC_TERMS
-                        value: ''
-                      - descriptor:
-                          code: STATIC_TERMS_NEW
-                        value: >-
-                          https://github.com/ONDC-Official/NP-Static-Terms/buyerNP_BNP/1.0/tc.pdf
-                      - descriptor:
-                          code: EFFECTIVE_DATE
-                        value: '2024-01-01T00:00:00.000Z'
-                  - descriptor:
-                      code: BUYER_FINDER_FEES
+                      name: BAP Terms of Engagemen
+                    display: false
                     list:
                       - descriptor:
                           code: BUYER_FINDER_FEES_PERCENTAGE
-                        value: '3'
-                  - descriptor:
-                      code: BPP_TERMS
-                    list:
+                        value: '1'
                       - descriptor:
-                          code: MAX_LIABILITY
-                        value: '2'
+                          code: SETTLEMENT_AMOUNT
+                        value: '12505'
                       - descriptor:
-                          code: MAX_LIABILITY_CAP
-                        value: '1000.00'
+                          code: SETTLEMENT_TYPE
+                        value: NEFT
+                      - descriptor:
+                          code: DELAY_INTEREST
+                        value: '2.5'
+                      - descriptor:
+                          code: STATIC_TERMS
+                        value: https://api.example-bap.com/booking/terms
                       - descriptor:
                           code: MANDATORY_ARBITRATION
-                        value: 'false'
+                        value: 'true'
+                      - descriptor:
+                          code: COURT_JURISDICTION
+                        value: New Delhi
+                      - descriptor:
+                          code: SETTLEMENT_BASIS
+                        value: Delivery
+                  - descriptor:
+                      code: BPP_TERMS
+                      name: BPP Terms of Engagement
+                    display: false
+                    list:
+                      - descriptor:
+                          code: BUYER_FINDER_FEES_PERCENTAGE
+                        value: '1'
+                      - descriptor:
+                          code: SETTLEMENT_WINDOW
+                        value: PT60M
+                      - descriptor:
+                          code: SETTLEMENT_BASIS
+                        value: Delivery
+                      - descriptor:
+                          code: SETTLEMENT_TYPE
+                        value: upi
+                      - descriptor:
+                          code: MANDATORY_ARBITRATION
+                        value: 'true'
                       - descriptor:
                           code: COURT_JURISDICTION
                         value: New Delhi
                       - descriptor:
                           code: DELAY_INTEREST
-                        value: New Delhi
+                        value: '2.5'
                       - descriptor:
-                          code: TAX_NUMBER
-                        value: GST_NUMBER_SELLERNP
-                created_at: '2023-12-20T05:28:04.410Z'
-                updated_at: '2023-12-20T05:28:04.410Z'
+                          code: STATIC_TERMS
+                        value: https://www.abc.com/settlement-terms/
+                      - descriptor:
+                          code: SETTLEMENT_AMOUNT
+                        value: '12505'
+                      - descriptor:
+                          code: SETTLEMENT_BANK_CODE
+                        value: XXXXXXXX
+                      - descriptor:
+                          code: SETTLEMENT_BANK_ACCOUNT_NUMBER
+                        value: xxxxxxxxxxxxxx
       - summary: Provider platform confirms the order
         api: on_confirm
         details:
@@ -6672,7 +6983,7 @@ x-flows:
                 end
         reference: if any
         example:
-          value: &ref_30
+          value: &ref_28
             context:
               domain: ONDC:TRV13
               location:
@@ -6772,7 +7083,8 @@ x-flows:
                     currency: INR
                     value: '3025.00'
                   breakup:
-                    - item:
+                    - title: BASE_PRICE
+                      item:
                         id: Accommodation-1
                         quantity:
                           selected:
@@ -6780,33 +7092,41 @@ x-flows:
                         price:
                           currency: INR
                           value: '2000.00'
+                      price:
+                        currency: INR
+                        value: '2000.00'
+                    - title: ADD_ONS
+                      item:
+                        id: Accommodation-1
                         add_ons:
                           - id: full-board
-                            price:
-                              currency: INR
-                              value: '500.00'
-                      title: >-
-                        Deluxe Room accommodation with all meals included
-                        (breakfast, lunch, and dinner)
                       price:
                         currency: INR
-                        value: '2500.00'
-                    - title: Service Tax @ 9%
+                        value: '500.00'
+                    - title: TAX
+                      item:
+                        id: Accommodation-1
+                        tags:
+                          - descriptor:
+                              code: TAX
+                            list:
+                              - descriptor:
+                                  name: service tax
+                                value: 9 %
+                              - descriptor:
+                                  name: gst
+                                value: 12 %
                       price:
                         currency: INR
-                        value: '225'
-                    - title: GST @ 12%
-                      price:
-                        currency: INR
-                        value: '300'
+                        value: '525'
                   ttl: P1D
                 payments:
                   - id: pymnt-3
-                    type: PART-PAYMENT
-                    status: NOT-PAID
+                    type: PART_PAYMENT
+                    status: NOT_PAID
                     tags:
                       - descriptor:
-                          code: LINKED-PAYMENTS
+                          code: LINKED_PAYMENTS
                         list:
                           - descriptor:
                               code: pymnt-4
@@ -6815,12 +7135,12 @@ x-flows:
                               code: pymnt-5
                             value: '2'
                   - id: pymnt-4
-                    type: PRE-ORDER
+                    type: PRE_ORDER
                     status: PAID
                     collected_by: BAP
                     tags:
                       - descriptor:
-                          code: ADV-DEPOSIT
+                          code: ADV_DEPOSIT
                     params:
                       currency: INR
                       amount: '2000.00'
@@ -6829,12 +7149,12 @@ x-flows:
                       bank_account_number: Bank Account Number of Seller App
                       virtual_payment_address: ' VPA of Seller App'
                   - id: pymnt-5
-                    type: ON-FULFILLMENT
-                    status: NOT-PAID
+                    type: ON_FULFILLMENT
+                    status: NOT_PAID
                     collected_by: BPP
                     tags:
                       - descriptor:
-                          code: FINAL-PAYMENT
+                          code: FINAL_PAYMENT
                     params:
                       amount: '1025.00'
                       currency: INR
@@ -6872,65 +7192,82 @@ x-flows:
                 tags:
                   - descriptor:
                       code: BAP_TERMS
-                    list:
-                      - descriptor:
-                          code: STATIC_TERMS
-                        value: ''
-                      - descriptor:
-                          code: STATIC_TERMS_NEW
-                        value: >-
-                          https://github.com/ONDC-Official/NP-Static-Terms/buyerNP_BNP/1.0/tc.pdf
-                      - descriptor:
-                          code: EFFECTIVE_DATE
-                        value: '2024-01-01T00:00:00.000Z'
-                  - descriptor:
-                      code: BUYER_FINDER_FEES
+                      name: BAP Terms of Engagemen
+                    display: false
                     list:
                       - descriptor:
                           code: BUYER_FINDER_FEES_PERCENTAGE
-                        value: '3'
-                  - descriptor:
-                      code: BPP_TERMS
-                    list:
+                        value: '1'
                       - descriptor:
-                          code: MAX_LIABILITY
-                        value: '2'
+                          code: SETTLEMENT_AMOUNT
+                        value: '12505'
                       - descriptor:
-                          code: MAX_LIABILITY_CAP
-                        value: '1000.00'
+                          code: SETTLEMENT_TYPE
+                        value: NEFT
+                      - descriptor:
+                          code: DELAY_INTEREST
+                        value: '2.5'
+                      - descriptor:
+                          code: STATIC_TERMS
+                        value: https://api.example-bap.com/booking/terms
                       - descriptor:
                           code: MANDATORY_ARBITRATION
-                        value: 'false'
+                        value: 'true'
+                      - descriptor:
+                          code: COURT_JURISDICTION
+                        value: New Delhi
+                      - descriptor:
+                          code: SETTLEMENT_BASIS
+                        value: Delivery
+                  - descriptor:
+                      code: BPP_TERMS
+                      name: BPP Terms of Engagement
+                    display: false
+                    list:
+                      - descriptor:
+                          code: BUYER_FINDER_FEES_PERCENTAGE
+                        value: '1'
+                      - descriptor:
+                          code: SETTLEMENT_WINDOW
+                        value: PT60M
+                      - descriptor:
+                          code: SETTLEMENT_BASIS
+                        value: Delivery
+                      - descriptor:
+                          code: SETTLEMENT_TYPE
+                        value: upi
+                      - descriptor:
+                          code: MANDATORY_ARBITRATION
+                        value: 'true'
                       - descriptor:
                           code: COURT_JURISDICTION
                         value: New Delhi
                       - descriptor:
                           code: DELAY_INTEREST
-                        value: New Delhi
+                        value: '2.5'
                       - descriptor:
-                          code: TAX_NUMBER
-                        value: GST_NUMBER_SELLERNP
-                updated_at: '2023-12-20T05:28:04.413Z'
-      - summary: Consumer platform requests for latest status
-        api: status
+                          code: STATIC_TERMS
+                        value: https://www.abc.com/settlement-terms/
+                      - descriptor:
+                          code: SETTLEMENT_AMOUNT
+                        value: '12505'
+                      - descriptor:
+                          code: SETTLEMENT_BANK_CODE
+                        value: XXXXXXXX
+                      - descriptor:
+                          code: SETTLEMENT_BANK_ACCOUNT_NUMBER
+                        value: xxxxxxxxxxxxxx
+                created_at: '2023-12-20T05:28:04.415Z'
+                updated_at: '2023-12-20T05:28:04.415Z'
+      - summary: Provider platform provides latest update on the order
+        api: on_update
         details:
           - description: >-
-              Consumer platform request the provider platform to provide with
-              latest order status
-            mermaid: |-
-              sequenceDiagram
-                title Order Fulfillment
-                participant Buyer Platform (BAP)
-                participant Seller Platform (BPP)
-                rect rgb(191, 223, 255)
-                Buyer Platform (BAP)->>Seller Platform (BPP): status-Request application status
-                Seller Platform (BPP)-->>Buyer Platform (BAP):ACK
-                end
-                Seller Platform (BPP)->>Buyer Platform (BAP):on_status - Provide application status
-                Buyer Platform (BAP)-->>Seller Platform (BPP): ACK
+              Provider platform provides the booking details with updated
+              fields.
         reference: if any
         example:
-          value: &ref_25
+          value: &ref_20
             context:
               domain: ONDC:TRV13
               location:
@@ -6940,46 +7277,7 @@ x-flows:
                   code: std:080
               transaction_id: b9aaecca-10b7-4d19-b640-b047a7c62196
               message_id: ad786fb8-cb82-4824-be12-fcbc405b6608
-              action: status
-              timestamp: '2023-12-20T05:28:08.390Z'
-              version: 2.0.1
-              bap_uri: https://ondc.hotelbap.com/
-              bap_id: ondc.hotelbap.com
-              bpp_uri: https://ondc.hotelbpp.com/
-              bpp_id: ondc.hotelbpp.com
-              ttl: PT30S
-            message:
-              order_id: O1
-      - summary: Provider platform provides latest order status
-        api: on_status
-        details:
-          - description: >-
-              Provider platform provides the updated order status to the
-              consumer
-            mermaid: |-
-              sequenceDiagram
-                title Order Fulfillment
-                participant Buyer Platform (BAP)
-                participant Seller Platform (BPP)
-                Buyer Platform (BAP)->>Seller Platform (BPP): status-Request application status
-                Seller Platform (BPP)-->>Buyer Platform (BAP):ACK
-                rect rgb(191, 223, 255)
-                Seller Platform (BPP)->>Buyer Platform (BAP):on_status - Provide application status
-                Buyer Platform (BAP)-->>Seller Platform (BPP): ACK
-                end
-        reference: if any
-        example:
-          value: &ref_32
-            context:
-              domain: ONDC:TRV13
-              location:
-                country:
-                  code: IND
-                city:
-                  code: std:080
-              transaction_id: b9aaecca-10b7-4d19-b640-b047a7c62196
-              message_id: ad786fb8-cb82-4824-be12-fcbc405b6608
-              action: on_status
+              action: on_update
               timestamp: '2023-12-20T05:28:10.000Z'
               version: 2.0.1
               bap_uri: https://ondc.hotelbap.com/
@@ -7069,7 +7367,8 @@ x-flows:
                     currency: INR
                     value: '3025.00'
                   breakup:
-                    - item:
+                    - title: BASE_PRICE
+                      item:
                         id: Accommodation-1
                         quantity:
                           selected:
@@ -7077,33 +7376,41 @@ x-flows:
                         price:
                           currency: INR
                           value: '2000.00'
+                      price:
+                        currency: INR
+                        value: '2000.00'
+                    - title: ADD_ONS
+                      item:
+                        id: Accommodation-1
                         add_ons:
                           - id: full-board
-                            price:
-                              currency: INR
-                              value: '500.00'
-                      title: >-
-                        Deluxe Room accommodation with all meals included
-                        (breakfast, lunch, and dinner)
                       price:
                         currency: INR
-                        value: '2500.00'
-                    - title: Service Tax @ 9%
+                        value: '500.00'
+                    - title: TAX
+                      item:
+                        id: Accommodation-1
+                        tags:
+                          - descriptor:
+                              code: TAX
+                            list:
+                              - descriptor:
+                                  name: service tax
+                                value: 9 %
+                              - descriptor:
+                                  name: gst
+                                value: 12 %
                       price:
                         currency: INR
-                        value: '225'
-                    - title: GST @ 12%
-                      price:
-                        currency: INR
-                        value: '300'
+                        value: '525'
                   ttl: P1D
                 payments:
                   - id: pymnt-3
-                    type: PART-PAYMENT
+                    type: PART_PAYMENT
                     status: PAID
                     tags:
                       - descriptor:
-                          code: LINKED-PAYMENTS
+                          code: LINKED_PAYMENTS
                         list:
                           - descriptor:
                               code: pymnt-4
@@ -7112,12 +7419,12 @@ x-flows:
                               code: pymnt-5
                             value: '2'
                   - id: pymnt-4
-                    type: PRE-ORDER
+                    type: PRE_ORDER
                     status: PAID
                     collected_by: BAP
                     tags:
                       - descriptor:
-                          code: ADV-DEPOSIT
+                          code: ADV_DEPOSIT
                     params:
                       currency: INR
                       amount: '2000.00'
@@ -7126,12 +7433,12 @@ x-flows:
                       bank_account_number: Bank Account Number of Seller App
                       virtual_payment_address: ' VPA of Seller App'
                   - id: pymnt-5
-                    type: ON-FULFILLMENT
+                    type: ON_FULFILLMENT
                     status: PAID
                     collected_by: BPP
                     tags:
                       - descriptor:
-                          code: FINAL-PAYMENT
+                          code: FINAL_PAYMENT
                     params:
                       currency: INR
                       amount: '1025.00'
@@ -7172,435 +7479,84 @@ x-flows:
                 tags:
                   - descriptor:
                       code: BAP_TERMS
-                    list:
-                      - descriptor:
-                          code: STATIC_TERMS
-                        value: ''
-                      - descriptor:
-                          code: STATIC_TERMS_NEW
-                        value: >-
-                          https://github.com/ONDC-Official/NP-Static-Terms/buyerNP_BNP/1.0/tc.pdf
-                      - descriptor:
-                          code: EFFECTIVE_DATE
-                        value: '2024-01-01T00:00:00.000Z'
-                  - descriptor:
-                      code: BUYER_FINDER_FEES
+                      name: BAP Terms of Engagemen
+                    display: false
                     list:
                       - descriptor:
                           code: BUYER_FINDER_FEES_PERCENTAGE
-                        value: '3'
-                  - descriptor:
-                      code: BPP_TERMS
-                    list:
+                        value: '1'
                       - descriptor:
-                          code: MAX_LIABILITY
-                        value: '2'
+                          code: SETTLEMENT_AMOUNT
+                        value: '12505'
                       - descriptor:
-                          code: MAX_LIABILITY_CAP
-                        value: '1000.00'
+                          code: SETTLEMENT_TYPE
+                        value: NEFT
+                      - descriptor:
+                          code: DELAY_INTEREST
+                        value: '2.5'
+                      - descriptor:
+                          code: STATIC_TERMS
+                        value: https://api.example-bap.com/booking/terms
                       - descriptor:
                           code: MANDATORY_ARBITRATION
-                        value: 'false'
+                        value: 'true'
+                      - descriptor:
+                          code: COURT_JURISDICTION
+                        value: New Delhi
+                      - descriptor:
+                          code: SETTLEMENT_BASIS
+                        value: Delivery
+                  - descriptor:
+                      code: BPP_TERMS
+                      name: BPP Terms of Engagement
+                    display: false
+                    list:
+                      - descriptor:
+                          code: BUYER_FINDER_FEES_PERCENTAGE
+                        value: '1'
+                      - descriptor:
+                          code: SETTLEMENT_WINDOW
+                        value: PT60M
+                      - descriptor:
+                          code: SETTLEMENT_BASIS
+                        value: Delivery
+                      - descriptor:
+                          code: SETTLEMENT_TYPE
+                        value: upi
+                      - descriptor:
+                          code: MANDATORY_ARBITRATION
+                        value: 'true'
                       - descriptor:
                           code: COURT_JURISDICTION
                         value: New Delhi
                       - descriptor:
                           code: DELAY_INTEREST
-                        value: New Delhi
-                      - descriptor:
-                          code: TAX_NUMBER
-                        value: GST_NUMBER_SELLERNP
-                documents:
-                  - descriptor:
-                      code: BOOKING_CONFIRMATION
-                    url: https://confirmation-O1.ondc.hotelbpp.com
-                  - descriptor:
-                      code: INVOICE
-                    url: https://invoice-O1.ondc.hotelbpp.com
-                updated_at: '2023-12-20T05:28:10.000Z'
-      - summary: Consumer platform updates the booking details
-        api: update
-        details:
-          - description: >-
-              The consumer platform updates the ride with some certain details
-              he wants to be updated.
-        reference: if any
-        example:
-          value: &ref_26
-            context:
-              domain: ONDC:TRV13
-              location:
-                country:
-                  code: IND
-                city:
-                  code: std:080
-              transaction_id: b9aaecca-10b7-4d19-b640-b047a7c62196
-              message_id: af986fb8-cb82-4824-be12-fcbc405b6608
-              action: update
-              timestamp: '2023-12-20T05:28:05.390Z'
-              version: 2.0.1
-              bap_uri: https://ondc.hotelbap.com/
-              bap_id: ondc.hotelbap.com
-              bpp_uri: https://ondc.hotelbpp.com/
-              bpp_id: ondc.hotelbpp.com
-              ttl: PT30S
-            message:
-              update_target: fulfillment
-              order:
-                id: O1
-                fulfillments:
-                  - id: customer-1
-                    tags:
-                      - descriptor:
-                          code: UPDATE_REQUEST
-                        list:
-                          - descriptor:
-                              code: contact.email
-                            value: newemail@ondc.org
-      - summary: Provider platform provides latest update on the order
-        api: on_update
-        details:
-          - description: >-
-              Provider platform provides the booking details with updated
-              fields.
-        reference: if any
-        example:
-          value: &ref_33
-            context:
-              domain: ONDC:TRV13
-              location:
-                country:
-                  code: IND
-                city:
-                  code: std:080
-              transaction_id: b9aaecca-10b7-4d19-b640-b047a7c62196
-              message_id: af986fb8-cb82-4824-be12-fcbc405b6608
-              action: on_update
-              timestamp: '2023-12-20T05:28:05.395Z'
-              version: 2.0.1
-              bap_uri: https://ondc.hotelbap.com/
-              bap_id: ondc.hotelbap.com
-              bpp_uri: https://ondc.hotelbpp.com/
-              bpp_id: ondc.hotelbpp.com
-              ttl: PT30S
-            message:
-              order:
-                id: O1
-                status: COMPLETED
-                provider:
-                  id: P1
-                  tags:
-                    - descriptor:
-                        code: INCLUSIONS
-                        name: Inclusions
-                      display: true
-                      list:
-                        - descriptor:
-                            code: FREE_TOILETRIES
-                        - descriptor:
-                            code: IRONING_FACILITIES
-                        - descriptor:
-                            code: LAN
-                        - descriptor:
-                            code: HAIR_DRYER
-                    - descriptor:
-                        code: EXCLUSIONS
-                        name: Exclusions
-                      display: true
-                      list:
-                        - descriptor:
-                            code: MICROWAVE
-                        - descriptor:
-                            code: REFRIGERATOR
-                        - descriptor:
-                            code: WASHING_MACHINE
-                        - descriptor:
-                            code: COOKING_APPLIANCES
-                items:
-                  - id: Accommodation-1
-                    location_ids:
-                      - L1
-                    quantity:
-                      selected:
-                        count: 1
-                    add_ons:
-                      - id: full-board
-                    tags:
-                      - descriptor:
-                          code: INCLUSIONS
-                          name: Inclusions
-                        display: true
-                        list:
-                          - descriptor:
-                              code: PATIO
-                          - descriptor:
-                              code: LAWN
-                          - descriptor:
-                              code: GARDEN
-                          - descriptor:
-                              code: PICNIC_AREA
-                      - descriptor:
-                          code: EXCLUSIONS
-                          name: Exclusions
-                        display: true
-                        list:
-                          - descriptor:
-                              code: OUTDOOR_FURNITURE
-                          - descriptor:
-                              code: SUN_DECK
-                          - descriptor:
-                              code: SUN_BEDS
-                          - descriptor:
-                              code: BEACH_BEDS
-                cancellation_terms:
-                  - cancellation_fee:
-                      percentage: '10'
-                    cancel_by:
-                      range:
-                        start: '2023-12-20T05:28:04.300Z'
-                        end: '2023-12-22T05:28:04.300Z'
-                    cancellation_eligible: true
-                quote:
-                  price:
-                    currency: INR
-                    value: '3025.00'
-                  breakup:
-                    - item:
-                        id: Accommodation-1
-                        quantity:
-                          selected:
-                            count: 1
-                        price:
-                          currency: INR
-                          value: '2000.00'
-                        add_ons:
-                          - id: full-board
-                            price:
-                              currency: INR
-                              value: '500.00'
-                      title: >-
-                        Deluxe Room accommodation with all meals included
-                        (breakfast, lunch, and dinner)
-                      price:
-                        currency: INR
-                        value: '2500.00'
-                    - title: Service Tax @ 9%
-                      price:
-                        currency: INR
-                        value: '225'
-                    - title: GST @ 12%
-                      price:
-                        currency: INR
-                        value: '300'
-                  ttl: P1D
-                payments:
-                  - id: pymnt-3
-                    type: PART-PAYMENT
-                    status: PAID
-                    tags:
-                      - descriptor:
-                          code: LINKED-PAYMENTS
-                        list:
-                          - descriptor:
-                              code: pymnt-4
-                            value: '1'
-                          - descriptor:
-                              code: pymnt-5
-                            value: '2'
-                  - id: pymnt-4
-                    type: PRE-ORDER
-                    status: PAID
-                    collected_by: BAP
-                    tags:
-                      - descriptor:
-                          code: ADV-DEPOSIT
-                    params:
-                      currency: INR
-                      amount: '2000.00'
-                      transaction_id: payment-utr-1234
-                      bank_account_number: Bank Account Number of Seller App
-                      virtual_payment_address: ' VPA of Seller App'
-                  - id: pymnt-5
-                    type: ON-FULFILLMENT
-                    status: PAID
-                    collected_by: BPP
-                    params:
-                      currency: INR
-                      amount: '1025.00'
-                      transaction_id: payment-utr-5678
-                      bank_account_number: Bank Account Number of Buyer App
-                      virtual_payment_address: ' VPA of Buyer App'
-                    time:
-                      timestamp: '2023-12-20T05:28:09.500Z'
-                billing:
-                  name: Sandeep S
-                  address: Dwarka, Delhi-110075
-                  state:
-                    name: Delhi
-                  city:
-                    name: Delhi
-                  organization:
-                    descriptor:
-                      name: ONDC
-                    address: ONDC, Delhi-110049
-                  email: email@ondc.org
-                  phone: '1704380085'
-                  tax_id: GSTIN1234567890
-                fulfillments:
-                  - id: customer-1
-                    customer:
-                      person:
-                        name: Sandeep S
-                        age: '25'
-                        dob: '2023-12-20'
-                        gender: M
-                        creds:
-                          - id: AADHAAR_NO_123
-                            type: AADHAAR
-                      contact:
-                        phone: '1704380085'
-                        email: email@ondc.org
-                tags:
-                  - descriptor:
-                      code: BAP_TERMS
-                    list:
+                        value: '2.5'
                       - descriptor:
                           code: STATIC_TERMS
-                        value: ''
+                        value: https://www.abc.com/settlement-terms/
                       - descriptor:
-                          code: STATIC_TERMS_NEW
-                        value: >-
-                          https://github.com/ONDC-Official/NP-Static-Terms/buyerNP_BNP/1.0/tc.pdf
+                          code: SETTLEMENT_AMOUNT
+                        value: '12505'
                       - descriptor:
-                          code: EFFECTIVE_DATE
-                        value: '2024-01-01T00:00:00.000Z'
-                  - descriptor:
-                      code: BUYER_FINDER_FEES
-                    list:
+                          code: SETTLEMENT_BANK_CODE
+                        value: XXXXXXXX
                       - descriptor:
-                          code: BUYER_FINDER_FEES_PERCENTAGE
-                        value: '3'
-                  - descriptor:
-                      code: BPP_TERMS
-                    list:
-                      - descriptor:
-                          code: MAX_LIABILITY
-                        value: '2'
-                      - descriptor:
-                          code: MAX_LIABILITY_CAP
-                        value: '1000.00'
-                      - descriptor:
-                          code: MANDATORY_ARBITRATION
-                        value: 'false'
-                      - descriptor:
-                          code: COURT_JURISDICTION
-                        value: New Delhi
-                      - descriptor:
-                          code: DELAY_INTEREST
-                        value: New Delhi
-                      - descriptor:
-                          code: TAX_NUMBER
-                        value: GST_NUMBER_SELLERNP
+                          code: SETTLEMENT_BANK_ACCOUNT_NUMBER
+                        value: xxxxxxxxxxxxxx
                 documents:
                   - descriptor:
                       code: BOOKING_CONFIRMATION
+                      name: Booking Confirmation
                     url: https://confirmation-O1.ondc.hotelbpp.com
+                    mime_type: application/pdf
                   - descriptor:
                       code: INVOICE
+                      name: invoice
                     url: https://invoice-O1.ondc.hotelbpp.com
-                updated_at: '2023-12-20T05:28:10.000Z'
-      - summary: Consumer platform cancels the request
-        api: cancel
-        details:
-          - description: >-
-              Consumer platform request the provider platform to provide with
-              latest order status
-            mermaid: |-
-              sequenceDiagram
-                title Order Fulfillment
-                participant Buyer Platform (BAP)
-                participant Seller Platform (BPP)
-                rect rgb(191, 223, 255)
-                Buyer Platform (BAP)->>Seller Platform (BPP): cancel
-                Seller Platform (BPP)-->>Buyer Platform (BAP):ACK
-                end
-                Seller Platform (BPP)->>Buyer Platform (BAP):on_cancel
-                Buyer Platform (BAP)-->>Seller Platform (BPP): ACK
-        reference: if any
-        example:
-          value: &ref_27
-            context:
-              domain: ONDC:TRV13
-              location:
-                country:
-                  code: IND
-                city:
-                  code: std:080
-              transaction_id: a265ecca-10b7-4d19-b640-b047a7c62200
-              message_id: a2346fb8-cb82-4824-be12-fcbc405b6608
-              action: cancel
-              timestamp: '2023-12-21T05:28:08.390Z'
-              version: 2.0.1
-              bap_uri: https://ondc.hotelbap.com/
-              bap_id: ondc.hotelbap.com
-              bpp_uri: https://ondc.hotelbpp.com/
-              bpp_id: ondc.hotelbpp.com
-              ttl: PT30S
-            message:
-              order_id: O1
-              cancellation_reason_id: '001'
-              descriptor:
-                short_desc: No more required
-                long_desc: Hotel available at lower price
-      - summary: Provider platform accepts/appends the terms of cancellation
-        api: on_cancel
-        details:
-          - description: >-
-              Provider platform provides the updated order status to the
-              consumer
-            mermaid: |-
-              sequenceDiagram
-                title Order Fulfillment
-                participant Buyer Platform (BAP)
-                participant Seller Platform (BPP)
-                Buyer Platform (BAP)->>Seller Platform (BPP): cancel
-                Seller Platform (BPP)-->>Buyer Platform (BAP):ACK
-                rect rgb(191, 223, 255)
-                Seller Platform (BPP)->>Buyer Platform (BAP):on_cancel
-                Buyer Platform (BAP)-->>Seller Platform (BPP): ACK
-                end
-        reference: if any
-        example:
-          value: &ref_31
-            context:
-              domain: ONDC:TRV13
-              location:
-                country:
-                  code: IND
-                city:
-                  code: std:080
-              transaction_id: a265ecca-10b7-4d19-b640-b047a7c62200
-              message_id: a2346fb8-cb82-4824-be12-fcbc405b6608
-              action: on_cancel
-              timestamp: '2023-12-21T05:28:08.400Z'
-              version: 2.0.1
-              bap_uri: https://ondc.hotelbap.com/
-              bap_id: ondc.hotelbap.com
-              bpp_uri: https://ondc.hotelbpp.com/
-              bpp_id: ondc.hotelbpp.com
-              ttl: PT30S
-            message:
-              order:
-                id: O2
-                status: CANCELLED
-                cancellation:
-                  cancelled_by: CONSUMER
-                  reason:
-                    id: '001'
-                    descriptor:
-                      short_desc: No more required
-                      long_desc: Hotel available at lower price
-                updated_at: '2023-12-21T05:28:08.400Z'
+                    mime_type: application/pdf
+                created_at: '2023-12-20T05:28:04.415Z'
+                updated_at: '2023-12-20T05:28:04.415Z'
   - summary: Hotel Booking (ttl based) - Flow
     details:
       - description: >-
@@ -7707,7 +7663,7 @@ x-flows:
         example:
           summary: search by city (ttl based)
           description: search by city (ttl based)
-          value: &ref_21
+          value: &ref_22
             context:
               domain: ONDC:TRV13
               location:
@@ -7741,29 +7697,840 @@ x-flows:
                         area_code: '560100'
                 tags:
                   - descriptor:
+                      name: BAP Terms of Engagement
                       code: BAP_TERMS
-                    list:
-                      - descriptor:
-                          code: STATIC_TERMS
-                        value: ''
-                      - descriptor:
-                          code: STATIC_TERMS_NEW
-                        value: >-
-                          https://github.com/ONDC-Official/static-terms//buyerNP_BNP/1.0/tc.pdf
-                      - descriptor:
-                          code: EFFECTIVE_DATE
-                        value: '2024-01-01T00:00:00.000Z'
-                  - descriptor:
-                      code: BUYER_FINDER_FEES
+                    display: false
                     list:
                       - descriptor:
                           code: BUYER_FINDER_FEES_PERCENTAGE
-                        value: '3'
+                        value: '1'
+                      - descriptor:
+                          code: DELAY_INTEREST
+                        value: '5'
+                      - descriptor:
+                          code: STATIC_TERMS
+                        value: https://example-test-bap.com/static-terms.txt
       - summary: Get a list of all the available accommodations
         api: on_search
         details: *ref_18
         reference: if any
         example: *ref_19
+  - summary: Cancellation Flow
+    details:
+      - description: >-
+          The illustrative flow to perform a transaction of the nature where in
+          a buyer would like to book a service.
+        mermaid: |-
+          sequenceDiagram
+            title Hotel Discovery
+            Buyer Platform (BAP)->>Gateway (BG): search
+            Gateway (BG) ->> Buyer Platform (BAP): ACK
+            Gateway (BG)->>Registry: Lookup Seller Platforms (lookup)
+            Registry->>Gateway (BG): List of Seller Platforms (200 OK)
+            Gateway (BG)->>Seller Platform (BPP): search
+            Seller Platform (BPP)->>Gateway (BG) : ACK
+            Seller Platform (BPP)->>Buyer Platform (BAP): Publish Catalog of Seller 1 (on_search)
+            Buyer Platform (BAP)->>Seller Platform (BPP): ACK
+      - description: Ordering
+        mermaid: |-
+          sequenceDiagram
+            title Selection
+            participant Buyer Platform (BAP)
+            participant Seller Platform (BPP)
+            Buyer Platform (BAP)->>Seller Platform (BPP): select
+            Seller Platform (BPP)-->>Buyer Platform (BAP):ACK
+            Seller Platform (BPP)->>Buyer Platform (BAP):on_select
+            Buyer Platform (BAP)-->>Seller Platform (BPP): ACK
+      - description: Initializing the order
+        mermaid: |-
+          sequenceDiagram
+            title Initializing Order
+            participant Buyer Platform (BAP)
+            participant Seller Platform (BPP)
+            Buyer Platform (BAP)->>Seller Platform (BPP): init
+            Seller Platform (BPP)-->>Buyer Platform (BAP):ACK
+            Seller Platform (BPP)->>Buyer Platform (BAP):on_init
+            Buyer Platform (BAP)-->>Seller Platform (BPP): ACK
+      - description: Order Confirmation
+        mermaid: |-
+          sequenceDiagram
+            title  Order Confirmation
+            participant Buyer Platform (BAP)
+            participant Seller Platform (BPP)
+            Buyer Platform (BAP)->>Seller Platform (BPP): confirm
+            Seller Platform (BPP)-->>Buyer Platform (BAP):ACK
+            Seller Platform (BPP)->>Buyer Platform (BAP):on_confirm
+            Buyer Platform (BAP)-->>Seller Platform (BPP): ACK
+      - description: Fulfillment
+        mermaid: |-
+          sequenceDiagram
+            title Order Fulfillment
+            participant Buyer Platform (BAP)
+            participant Seller Platform (BPP)
+            Buyer Platform (BAP)->>Seller Platform (BPP): status-Request application status
+            Seller Platform (BPP)-->>Buyer Platform (BAP):ACK
+            Seller Platform (BPP)->>Buyer Platform (BAP):on_status - Provide application status
+            Buyer Platform (BAP)-->>Seller Platform (BPP): ACK
+    steps:
+      - summary: Provider platform provides latest update on the order
+        api: on_update
+        details:
+          - description: >-
+              Provider platform provides the booking details with updated
+              fields.
+        reference: if any
+        example:
+          value: *ref_20
+      - summary: Consumer platform sends the soft cancel request
+        api: cancel
+        details:
+          - description: Consumer platform sends the soft cancel request
+            mermaid: |-
+              sequenceDiagram
+                title Order Fulfillment
+                participant Buyer Platform (BAP)
+                participant Seller Platform (BPP)
+                rect rgb(191, 223, 255)
+                Buyer Platform (BAP)->>Seller Platform (BPP): cancel
+                Seller Platform (BPP)-->>Buyer Platform (BAP):ACK
+                end
+                Seller Platform (BPP)->>Buyer Platform (BAP):on_cancel
+                Buyer Platform (BAP)-->>Seller Platform (BPP): ACK
+        reference: if any
+        example:
+          value:
+            context:
+              domain: ONDC:TRV13
+              location:
+                country:
+                  code: IND
+                city:
+                  code: std:080
+              transaction_id: a265ecca-10b7-4d19-b640-b047a7c62200
+              message_id: a2346fb8-cb82-4824-be12-fcbc405b6608
+              action: cancel
+              timestamp: '2023-12-21T05:28:08.390Z'
+              version: 2.0.1
+              bap_uri: https://ondc.hotelbap.com/
+              bap_id: ondc.hotelbap.com
+              bpp_uri: https://ondc.hotelbpp.com/
+              bpp_id: ondc.hotelbpp.com
+              ttl: PT30S
+            message:
+              order_id: O1
+              cancellation_reason_id: '001'
+              descriptor:
+                code: SOFT_CANCEL
+                name: Order Cancellation
+      - summary: Provider platform accepts/appends the terms of cancellation
+        api: on_cancel
+        details:
+          - description: >-
+              Provider platform provides the updated order status to the
+              consumer
+            mermaid: |-
+              sequenceDiagram
+                title Order Fulfillment
+                participant Buyer Platform (BAP)
+                participant Seller Platform (BPP)
+                Buyer Platform (BAP)->>Seller Platform (BPP): cancel
+                Seller Platform (BPP)-->>Buyer Platform (BAP):ACK
+                rect rgb(191, 223, 255)
+                Seller Platform (BPP)->>Buyer Platform (BAP):on_cancel
+                Buyer Platform (BAP)-->>Seller Platform (BPP): ACK
+                end
+        reference: if any
+        example:
+          value:
+            context:
+              domain: ONDC:TRV13
+              location:
+                country:
+                  code: IND
+                city:
+                  code: std:080
+              transaction_id: b9aaecca-10b7-4d19-b640-b047a7c62196
+              message_id: a2346fb8-cb82-4824-be12-fcbc405b6608
+              action: on_cancel
+              timestamp: '2023-12-20T05:28:10.000Z'
+              version: 2.0.1
+              bap_uri: https://ondc.hotelbap.com/
+              bap_id: ondc.hotelbap.com
+              bpp_uri: https://ondc.hotelbpp.com/
+              bpp_id: ondc.hotelbpp.com
+              ttl: PT30S
+            message:
+              order:
+                id: O1
+                status: SOFT_CANCEL
+                provider:
+                  id: P1
+                  tags:
+                    - descriptor:
+                        code: INCLUSIONS
+                        name: Inclusions
+                      display: true
+                      list:
+                        - descriptor:
+                            code: FREE_TOILETRIES
+                        - descriptor:
+                            code: IRONING_FACILITIES
+                        - descriptor:
+                            code: LAN
+                        - descriptor:
+                            code: HAIR_DRYER
+                    - descriptor:
+                        code: EXCLUSIONS
+                        name: Exclusions
+                      display: true
+                      list:
+                        - descriptor:
+                            code: MICROWAVE
+                        - descriptor:
+                            code: REFRIGERATOR
+                        - descriptor:
+                            code: WASHING_MACHINE
+                        - descriptor:
+                            code: COOKING_APPLIANCES
+                items:
+                  - id: Accommodation-1
+                    location_ids:
+                      - L1
+                    quantity:
+                      selected:
+                        count: 1
+                    add_ons:
+                      - id: full-board
+                    tags:
+                      - descriptor:
+                          code: INCLUSIONS
+                          name: Inclusions
+                        display: true
+                        list:
+                          - descriptor:
+                              code: PATIO
+                          - descriptor:
+                              code: LAWN
+                          - descriptor:
+                              code: GARDEN
+                          - descriptor:
+                              code: PICNIC_AREA
+                      - descriptor:
+                          code: EXCLUSIONS
+                          name: Exclusions
+                        display: true
+                        list:
+                          - descriptor:
+                              code: OUTDOOR_FURNITURE
+                          - descriptor:
+                              code: SUN_DECK
+                          - descriptor:
+                              code: SUN_BEDS
+                          - descriptor:
+                              code: BEACH_BEDS
+                cancellation_terms:
+                  - cancellation_fee:
+                      percentage: '10'
+                    cancel_by:
+                      range:
+                        start: '2023-12-20T05:28:04.300Z'
+                        end: '2023-12-22T05:28:04.300Z'
+                    cancellation_eligible: true
+                quote:
+                  price:
+                    currency: INR
+                    value: '525.00'
+                  breakup:
+                    - title: BASE_PRICE
+                      item:
+                        id: Accommodation-1
+                        quantity:
+                          selected:
+                            count: 1
+                        price:
+                          currency: INR
+                          value: '2000.00'
+                      price:
+                        currency: INR
+                        value: '2000.00'
+                    - title: ADD_ONS
+                      item:
+                        id: Accommodation-1
+                        add_ons:
+                          - id: full-board
+                      price:
+                        currency: INR
+                        value: '500.00'
+                    - title: TAX
+                      item:
+                        id: Accommodation-1
+                        tags:
+                          - descriptor:
+                              code: TAX
+                            list:
+                              - descriptor:
+                                  name: service tax
+                                value: 9 %
+                              - descriptor:
+                                  name: gst
+                                value: 12 %
+                      price:
+                        currency: INR
+                        value: '525'
+                    - title: REFUND
+                      item:
+                        id: Accommodation-1
+                        quantity:
+                          selected:
+                            count: 1
+                        price:
+                          currency: INR
+                          value: '2000.00'
+                      price:
+                        currency: INR
+                        value: '-2000.00'
+                    - title: REFUND
+                      item:
+                        id: Accommodation-1
+                        add_ons:
+                          - id: full-board
+                      price:
+                        currency: INR
+                        value: '-500.00'
+                  ttl: P1D
+                payments:
+                  - id: pymnt-3
+                    type: PART_PAYMENT
+                    status: PAID
+                    tags:
+                      - descriptor:
+                          code: LINKED_PAYMENTS
+                        list:
+                          - descriptor:
+                              code: pymnt-4
+                            value: '1'
+                          - descriptor:
+                              code: pymnt-5
+                            value: '2'
+                  - id: pymnt-4
+                    type: PRE_ORDER
+                    status: PAID
+                    collected_by: BAP
+                    tags:
+                      - descriptor:
+                          code: ADV_DEPOSIT
+                    params:
+                      currency: INR
+                      amount: '2000.00'
+                      transaction_id: payment-utr-1234
+                      bank_code: Bank Code of Seller App
+                      bank_account_number: Bank Account Number of Seller App
+                      virtual_payment_address: ' VPA of Seller App'
+                  - id: pymnt-5
+                    type: ON_FULFILLMENT
+                    status: PAID
+                    collected_by: BPP
+                    tags:
+                      - descriptor:
+                          code: FINAL_PAYMENT
+                    params:
+                      currency: INR
+                      amount: '1025.00'
+                      transaction_id: payment-utr-5678
+                      bank_code: Bank Code of Buyer App
+                      bank_account_number: Bank Account Number of Buyer App
+                      virtual_payment_address: VPA of Buyer App
+                    time:
+                      timestamp: '2023-12-20T05:28:09.500Z'
+                billing:
+                  name: Sandeep S
+                  address: Dwarka, Delhi-110075
+                  state:
+                    name: Delhi
+                  city:
+                    name: Delhi
+                  organization:
+                    descriptor:
+                      name: ONDC
+                    address: ONDC, Delhi-110049
+                  email: email@ondc.org
+                  phone: '1704380085'
+                  tax_id: GSTIN1234567890
+                fulfillments:
+                  - id: customer-1
+                    customer:
+                      person:
+                        name: Sandeep S
+                        age: '25'
+                        dob: '2023-12-20'
+                        gender: M
+                        creds:
+                          - id: AADHAAR_NO_123
+                            type: AADHAAR
+                      contact:
+                        phone: '1704380085'
+                        email: email@ondc.org
+                tags:
+                  - descriptor:
+                      code: BAP_TERMS
+                      name: BAP Terms of Engagemen
+                    display: false
+                    list:
+                      - descriptor:
+                          code: BUYER_FINDER_FEES_PERCENTAGE
+                        value: '1'
+                      - descriptor:
+                          code: SETTLEMENT_AMOUNT
+                        value: '12505'
+                      - descriptor:
+                          code: SETTLEMENT_TYPE
+                        value: NEFT
+                      - descriptor:
+                          code: DELAY_INTEREST
+                        value: '2.5'
+                      - descriptor:
+                          code: STATIC_TERMS
+                        value: https://api.example-bap.com/booking/terms
+                      - descriptor:
+                          code: MANDATORY_ARBITRATION
+                        value: 'true'
+                      - descriptor:
+                          code: COURT_JURISDICTION
+                        value: New Delhi
+                      - descriptor:
+                          code: SETTLEMENT_BASIS
+                        value: Delivery
+                  - descriptor:
+                      code: BPP_TERMS
+                      name: BPP Terms of Engagement
+                    display: false
+                    list:
+                      - descriptor:
+                          code: BUYER_FINDER_FEES_PERCENTAGE
+                        value: '1'
+                      - descriptor:
+                          code: SETTLEMENT_WINDOW
+                        value: PT60M
+                      - descriptor:
+                          code: SETTLEMENT_BASIS
+                        value: Delivery
+                      - descriptor:
+                          code: SETTLEMENT_TYPE
+                        value: upi
+                      - descriptor:
+                          code: MANDATORY_ARBITRATION
+                        value: 'true'
+                      - descriptor:
+                          code: COURT_JURISDICTION
+                        value: New Delhi
+                      - descriptor:
+                          code: DELAY_INTEREST
+                        value: '2.5'
+                      - descriptor:
+                          code: STATIC_TERMS
+                        value: https://www.abc.com/settlement-terms/
+                      - descriptor:
+                          code: SETTLEMENT_AMOUNT
+                        value: '12505'
+                      - descriptor:
+                          code: SETTLEMENT_BANK_CODE
+                        value: XXXXXXXX
+                      - descriptor:
+                          code: SETTLEMENT_BANK_ACCOUNT_NUMBER
+                        value: xxxxxxxxxxxxxx
+                documents:
+                  - descriptor:
+                      code: BOOKING_CONFIRMATION
+                      name: Booking Confirmation
+                    url: https://confirmation-O1.ondc.hotelbpp.com
+                    mime_type: application/pdf
+                  - descriptor:
+                      code: INVOICE
+                      name: invoice
+                    url: https://invoice-O1.ondc.hotelbpp.com
+                    mime_type: application/pdf
+                cancellation:
+                  cancelled_by: CONSUMER
+                  reason:
+                    descriptor:
+                      code: '001'
+                created_at: '2023-12-20T05:28:04.415Z'
+                updated_at: '2023-12-20T05:28:04.415Z'
+      - summary: Consumer platform sends the confirm cancel request
+        api: cancel
+        details:
+          - description: Consumer platform sends the confirm cancel request
+            mermaid: |-
+              sequenceDiagram
+                title Order Fulfillment
+                participant Buyer Platform (BAP)
+                participant Seller Platform (BPP)
+                rect rgb(191, 223, 255)
+                Buyer Platform (BAP)->>Seller Platform (BPP): cancel
+                Seller Platform (BPP)-->>Buyer Platform (BAP):ACK
+                end
+                Seller Platform (BPP)->>Buyer Platform (BAP):on_cancel
+                Buyer Platform (BAP)-->>Seller Platform (BPP): ACK
+        reference: if any
+        example:
+          value:
+            context:
+              domain: ONDC:TRV13
+              location:
+                country:
+                  code: IND
+                city:
+                  code: std:080
+              transaction_id: a265ecca-10b7-4d19-b640-b047a7c62200
+              message_id: 7d24ba1b-c569-4587-8fe6-bac01e175759
+              action: cancel
+              timestamp: '2023-12-21T05:28:09.390Z'
+              version: 2.0.1
+              bap_uri: https://ondc.hotelbap.com/
+              bap_id: ondc.hotelbap.com
+              bpp_uri: https://ondc.hotelbpp.com/
+              bpp_id: ondc.hotelbpp.com
+              ttl: PT30S
+            message:
+              order_id: O1
+              cancellation_reason_id: '001'
+              descriptor:
+                code: CONFIRM_CANCEL
+                name: Order Cancellation
+      - summary: Provider platform accepts/appends the terms of cancellation
+        api: on_cancel
+        details:
+          - description: >-
+              Provider platform provides the updated order status to the
+              consumer
+            mermaid: |-
+              sequenceDiagram
+                title Order Fulfillment
+                participant Buyer Platform (BAP)
+                participant Seller Platform (BPP)
+                Buyer Platform (BAP)->>Seller Platform (BPP): cancel
+                Seller Platform (BPP)-->>Buyer Platform (BAP):ACK
+                rect rgb(191, 223, 255)
+                Seller Platform (BPP)->>Buyer Platform (BAP):on_cancel
+                Buyer Platform (BAP)-->>Seller Platform (BPP): ACK
+                end
+        reference: if any
+        example:
+          value:
+            context:
+              domain: ONDC:TRV13
+              location:
+                country:
+                  code: IND
+                city:
+                  code: std:080
+              transaction_id: b9aaecca-10b7-4d19-b640-b047a7c62196
+              message_id: 7d24ba1b-c569-4587-8fe6-bac01e175759
+              action: on_cancel
+              timestamp: '2023-12-20T05:28:10.000Z'
+              version: 2.0.1
+              bap_uri: https://ondc.hotelbap.com/
+              bap_id: ondc.hotelbap.com
+              bpp_uri: https://ondc.hotelbpp.com/
+              bpp_id: ondc.hotelbpp.com
+              ttl: PT30S
+            message:
+              order:
+                id: O1
+                status: CANCELLED
+                provider:
+                  id: P1
+                  tags:
+                    - descriptor:
+                        code: INCLUSIONS
+                        name: Inclusions
+                      display: true
+                      list:
+                        - descriptor:
+                            code: FREE_TOILETRIES
+                        - descriptor:
+                            code: IRONING_FACILITIES
+                        - descriptor:
+                            code: LAN
+                        - descriptor:
+                            code: HAIR_DRYER
+                    - descriptor:
+                        code: EXCLUSIONS
+                        name: Exclusions
+                      display: true
+                      list:
+                        - descriptor:
+                            code: MICROWAVE
+                        - descriptor:
+                            code: REFRIGERATOR
+                        - descriptor:
+                            code: WASHING_MACHINE
+                        - descriptor:
+                            code: COOKING_APPLIANCES
+                items:
+                  - id: Accommodation-1
+                    location_ids:
+                      - L1
+                    quantity:
+                      selected:
+                        count: 1
+                    add_ons:
+                      - id: full-board
+                    tags:
+                      - descriptor:
+                          code: INCLUSIONS
+                          name: Inclusions
+                        display: true
+                        list:
+                          - descriptor:
+                              code: PATIO
+                          - descriptor:
+                              code: LAWN
+                          - descriptor:
+                              code: GARDEN
+                          - descriptor:
+                              code: PICNIC_AREA
+                      - descriptor:
+                          code: EXCLUSIONS
+                          name: Exclusions
+                        display: true
+                        list:
+                          - descriptor:
+                              code: OUTDOOR_FURNITURE
+                          - descriptor:
+                              code: SUN_DECK
+                          - descriptor:
+                              code: SUN_BEDS
+                          - descriptor:
+                              code: BEACH_BEDS
+                cancellation_terms:
+                  - cancellation_fee:
+                      percentage: '10'
+                    cancel_by:
+                      range:
+                        start: '2023-12-20T05:28:04.300Z'
+                        end: '2023-12-22T05:28:04.300Z'
+                    cancellation_eligible: true
+                quote:
+                  price:
+                    currency: INR
+                    value: '525.00'
+                  breakup:
+                    - title: BASE_PRICE
+                      item:
+                        id: Accommodation-1
+                        quantity:
+                          selected:
+                            count: 1
+                        price:
+                          currency: INR
+                          value: '2000.00'
+                      price:
+                        currency: INR
+                        value: '2000.00'
+                    - title: ADD_ONS
+                      item:
+                        id: Accommodation-1
+                        add_ons:
+                          - id: full-board
+                      price:
+                        currency: INR
+                        value: '500.00'
+                    - title: TAX
+                      item:
+                        id: Accommodation-1
+                        tags:
+                          - descriptor:
+                              code: TAX
+                            list:
+                              - descriptor:
+                                  name: service tax
+                                value: 9 %
+                              - descriptor:
+                                  name: gst
+                                value: 12 %
+                      price:
+                        currency: INR
+                        value: '525'
+                    - title: REFUND
+                      item:
+                        id: Accommodation-1
+                        quantity:
+                          selected:
+                            count: 1
+                        price:
+                          currency: INR
+                          value: '2000.00'
+                      price:
+                        currency: INR
+                        value: '-2000.00'
+                    - title: REFUND
+                      item:
+                        id: Accommodation-1
+                        add_ons:
+                          - id: full-board
+                      price:
+                        currency: INR
+                        value: '-500.00'
+                  ttl: P1D
+                payments:
+                  - id: pymnt-3
+                    type: PART_PAYMENT
+                    status: PAID
+                    tags:
+                      - descriptor:
+                          code: LINKED_PAYMENTS
+                        list:
+                          - descriptor:
+                              code: pymnt-4
+                            value: '1'
+                          - descriptor:
+                              code: pymnt-5
+                            value: '2'
+                  - id: pymnt-4
+                    type: PRE_ORDER
+                    status: PAID
+                    collected_by: BAP
+                    tags:
+                      - descriptor:
+                          code: ADV_DEPOSIT
+                    params:
+                      currency: INR
+                      amount: '2000.00'
+                      transaction_id: payment-utr-1234
+                      bank_code: Bank Code of Seller App
+                      bank_account_number: Bank Account Number of Seller App
+                      virtual_payment_address: ' VPA of Seller App'
+                  - id: pymnt-5
+                    type: ON_FULFILLMENT
+                    status: PAID
+                    collected_by: BPP
+                    tags:
+                      - descriptor:
+                          code: FINAL_PAYMENT
+                    params:
+                      currency: INR
+                      amount: '1025.00'
+                      transaction_id: payment-utr-5678
+                      bank_code: Bank Code of Buyer App
+                      bank_account_number: Bank Account Number of Buyer App
+                      virtual_payment_address: VPA of Buyer App
+                    time:
+                      timestamp: '2023-12-20T05:28:09.500Z'
+                billing:
+                  name: Sandeep S
+                  address: Dwarka, Delhi-110075
+                  state:
+                    name: Delhi
+                  city:
+                    name: Delhi
+                  organization:
+                    descriptor:
+                      name: ONDC
+                    address: ONDC, Delhi-110049
+                  email: email@ondc.org
+                  phone: '1704380085'
+                  tax_id: GSTIN1234567890
+                fulfillments:
+                  - id: customer-1
+                    customer:
+                      person:
+                        name: Sandeep S
+                        age: '25'
+                        dob: '2023-12-20'
+                        gender: M
+                        creds:
+                          - id: AADHAAR_NO_123
+                            type: AADHAAR
+                      contact:
+                        phone: '1704380085'
+                        email: email@ondc.org
+                tags:
+                  - descriptor:
+                      code: BAP_TERMS
+                      name: BAP Terms of Engagemen
+                    display: false
+                    list:
+                      - descriptor:
+                          code: BUYER_FINDER_FEES_PERCENTAGE
+                        value: '1'
+                      - descriptor:
+                          code: SETTLEMENT_AMOUNT
+                        value: '12505'
+                      - descriptor:
+                          code: SETTLEMENT_TYPE
+                        value: NEFT
+                      - descriptor:
+                          code: DELAY_INTEREST
+                        value: '2.5'
+                      - descriptor:
+                          code: STATIC_TERMS
+                        value: https://api.example-bap.com/booking/terms
+                      - descriptor:
+                          code: MANDATORY_ARBITRATION
+                        value: 'true'
+                      - descriptor:
+                          code: COURT_JURISDICTION
+                        value: New Delhi
+                      - descriptor:
+                          code: SETTLEMENT_BASIS
+                        value: Delivery
+                  - descriptor:
+                      code: BPP_TERMS
+                      name: BPP Terms of Engagement
+                    display: false
+                    list:
+                      - descriptor:
+                          code: BUYER_FINDER_FEES_PERCENTAGE
+                        value: '1'
+                      - descriptor:
+                          code: SETTLEMENT_WINDOW
+                        value: PT60M
+                      - descriptor:
+                          code: SETTLEMENT_BASIS
+                        value: Delivery
+                      - descriptor:
+                          code: SETTLEMENT_TYPE
+                        value: upi
+                      - descriptor:
+                          code: MANDATORY_ARBITRATION
+                        value: 'true'
+                      - descriptor:
+                          code: COURT_JURISDICTION
+                        value: New Delhi
+                      - descriptor:
+                          code: DELAY_INTEREST
+                        value: '2.5'
+                      - descriptor:
+                          code: STATIC_TERMS
+                        value: https://www.abc.com/settlement-terms/
+                      - descriptor:
+                          code: SETTLEMENT_AMOUNT
+                        value: '12505'
+                      - descriptor:
+                          code: SETTLEMENT_BANK_CODE
+                        value: XXXXXXXX
+                      - descriptor:
+                          code: SETTLEMENT_BANK_ACCOUNT_NUMBER
+                        value: xxxxxxxxxxxxxx
+                documents:
+                  - descriptor:
+                      code: BOOKING_CONFIRMATION
+                      name: Booking Confirmation
+                    url: https://confirmation-O1.ondc.hotelbpp.com
+                    mime_type: application/pdf
+                  - descriptor:
+                      code: INVOICE
+                      name: invoice
+                    url: https://invoice-O1.ondc.hotelbpp.com
+                    mime_type: application/pdf
+                cancellation:
+                  cancelled_by: CONSUMER
+                  reason:
+                    descriptor:
+                      code: '001'
+                created_at: '2023-12-20T05:28:04.415Z'
+                updated_at: '2023-12-20T05:28:04.415Z'
 x-examples:
   hotel:
     summary: Hotel Use Case Specification
@@ -7830,7 +8597,7 @@ x-examples:
                           value: '3'
           - summary: search_by_provider
             description: search by provider (id or name)
-            value: *ref_20
+            value: *ref_21
           - summary: incremental_search
             description: incremental search
             value:
@@ -7882,30 +8649,22 @@ x-examples:
                           value: START
           - summary: search_by_city_(ttl_based)
             description: search by city (ttl based)
-            value: *ref_21
+            value: *ref_22
       select:
         examples:
           - summary: selectundefined
-            value: *ref_22
+            value: *ref_23
       confirm:
         examples:
           - summary: confirmundefined
-            value: *ref_23
+            value: *ref_24
       init:
         examples:
           - summary: initundefined
-            value: *ref_24
+            value: *ref_25
       status:
         examples:
           - summary: statusundefined
-            value: *ref_25
-      update:
-        examples:
-          - summary: updateundefined
-            value: *ref_26
-      support:
-        examples:
-          - summary: supportundefined
             value:
               context:
                 domain: ONDC:TRV13
@@ -7915,9 +8674,9 @@ x-examples:
                   city:
                     code: std:080
                 transaction_id: b9aaecca-10b7-4d19-b640-b047a7c62196
-                message_id: af900fb8-cb82-4824-be12-fcbc405b6608
-                action: support
-                timestamp: '2023-12-20T05:28:06.390Z'
+                message_id: ad786fb8-cb82-4824-be12-fcbc405b6608
+                action: status
+                timestamp: '2023-12-20T05:28:08.390Z'
                 version: 2.0.1
                 bap_uri: https://ondc.hotelbap.com/
                 bap_id: ondc.hotelbap.com
@@ -7925,11 +8684,68 @@ x-examples:
                 bpp_id: ondc.hotelbpp.com
                 ttl: PT30S
               message:
-                ref_id: O1
+                order_id: O1
+      update:
+        examples:
+          - summary: updateundefined
+            value:
+              context:
+                domain: ONDC:TRV13
+                location:
+                  country:
+                    code: IND
+                  city:
+                    code: std:080
+                transaction_id: b9aaecca-10b7-4d19-b640-b047a7c62196
+                message_id: af986fb8-cb82-4824-be12-fcbc405b6608
+                action: update
+                timestamp: '2023-12-20T05:28:05.390Z'
+                version: 2.0.1
+                bap_uri: https://ondc.hotelbap.com/
+                bap_id: ondc.hotelbap.com
+                bpp_uri: https://ondc.hotelbpp.com/
+                bpp_id: ondc.hotelbpp.com
+                ttl: PT30S
+              message:
+                update_target: fulfillment
+                order:
+                  id: O1
+                  fulfillments:
+                    - id: customer-1
+                      tags:
+                        - descriptor:
+                            code: UPDATE_REQUEST
+                          list:
+                            - descriptor:
+                                code: contact.email
+                              value: newemail@ondc.org
       cancel:
         examples:
           - summary: cancelundefined
-            value: *ref_27
+            value:
+              context:
+                domain: ONDC:TRV13
+                location:
+                  country:
+                    code: IND
+                  city:
+                    code: std:080
+                transaction_id: a265ecca-10b7-4d19-b640-b047a7c62200
+                message_id: a2346fb8-cb82-4824-be12-fcbc405b6608
+                action: cancel
+                timestamp: '2023-12-21T05:28:08.390Z'
+                version: 2.0.1
+                bap_uri: https://ondc.hotelbap.com/
+                bap_id: ondc.hotelbap.com
+                bpp_uri: https://ondc.hotelbpp.com/
+                bpp_id: ondc.hotelbpp.com
+                ttl: PT30S
+              message:
+                order_id: O1
+                cancellation_reason_id: '001'
+                descriptor:
+                  short_desc: No more required
+                  long_desc: Hotel available at lower price
       on_search:
         examples:
           - summary: on_searchundefined
@@ -7975,7 +8791,9 @@ x-examples:
                               content_type: application/json
                             images:
                               - url: https://remote-image-Acc-1-1.ondc.hotelbpp.com
+                                size_type: xs
                               - url: https://remote-image-Acc-1-2.ondc.hotelbpp.com
+                                size_type: xs
                           price:
                             currency: INR
                             value: '1500.00'
@@ -8061,6 +8879,7 @@ x-examples:
                     long_desc: 'ONDC Hotel Groups is a Hotel Aggregator '
                     images:
                       - url: https://remote-image.ondc.hotelbpp.com
+                        size_type: xs
                   providers:
                     - id: P1
                       time:
@@ -8076,7 +8895,9 @@ x-examples:
                           enjoyment of your experience
                         images:
                           - url: https://remote-image-ABC.ondc.hotelbpp.com
+                            size_type: xs
                           - url: https://remote-image-ABC-2.ondc.hotelbpp.com
+                            size_type: xs
                       locations:
                         - id: L1
                           gps: 12.889849, 78.006663
@@ -8096,11 +8917,11 @@ x-examples:
                             name: Family Suite
                       payments:
                         - id: pymnt-1
-                          type: PRE-ORDER
+                          type: PRE_ORDER
                         - id: pymnt-2
-                          type: ON-FULFILLMENT
+                          type: ON_FULFILLMENT
                         - id: pymnt-3
-                          type: PART-PAYMENT
+                          type: PART_PAYMENT
                       items:
                         - id: Accommodation-1
                           time:
@@ -8115,7 +8936,9 @@ x-examples:
                               content_type: application/json
                             images:
                               - url: https://remote-image-Acc-1-1.ondc.hotelbpp.com
+                                size_type: xs
                               - url: https://remote-image-Acc-1-2.ondc.hotelbpp.com
+                                size_type: xs
                           price:
                             currency: INR
                             value: '2000.00'
@@ -8190,7 +9013,9 @@ x-examples:
                               content_type: application/json
                             images:
                               - url: https://remote-image-Acc-2-1.ondc.hotelbpp.com
+                                size_type: xs
                               - url: https://remote-image-Acc-2-2.ondc.hotelbpp.com
+                                size_type: xs
                           price:
                             currency: INR
                             value: '7000.00'
@@ -8225,26 +9050,51 @@ x-examples:
       on_select:
         examples:
           - summary: on_selectundefined
-            value: *ref_28
+            value: *ref_26
       on_init:
         examples:
           - summary: on_initundefined
-            value: *ref_29
+            value: *ref_27
       on_confirm:
         examples:
           - summary: on_confirmundefined
-            value: *ref_30
+            value: *ref_28
       on_cancel:
         examples:
           - summary: on_cancelundefined
-            value: *ref_31
+            value:
+              context:
+                domain: ONDC:TRV13
+                location:
+                  country:
+                    code: IND
+                  city:
+                    code: std:080
+                transaction_id: a265ecca-10b7-4d19-b640-b047a7c62200
+                message_id: a2346fb8-cb82-4824-be12-fcbc405b6608
+                action: on_cancel
+                timestamp: '2023-12-21T05:28:08.400Z'
+                version: 2.0.1
+                bap_uri: https://ondc.hotelbap.com/
+                bap_id: ondc.hotelbap.com
+                bpp_uri: https://ondc.hotelbpp.com/
+                bpp_id: ondc.hotelbpp.com
+                ttl: PT30S
+              message:
+                order:
+                  id: O2
+                  status: CANCELLED
+                  cancellation:
+                    cancelled_by: CONSUMER
+                    reason:
+                      id: '001'
+                      descriptor:
+                        short_desc: No more required
+                        long_desc: Hotel available at lower price
+                  updated_at: '2023-12-21T05:28:08.400Z'
       on_status:
         examples:
           - summary: on_statusundefined
-            value: *ref_32
-      on_support:
-        examples:
-          - summary: on_supportundefined
             value:
               context:
                 domain: ONDC:TRV13
@@ -8254,9 +9104,9 @@ x-examples:
                   city:
                     code: std:080
                 transaction_id: b9aaecca-10b7-4d19-b640-b047a7c62196
-                message_id: af900fb8-cb82-4824-be12-fcbc405b6608
-                action: on_support
-                timestamp: '2023-12-20T05:28:06.400Z'
+                message_id: ad786fb8-cb82-4824-be12-fcbc405b6608
+                action: on_status
+                timestamp: '2023-12-20T05:28:10.000Z'
                 version: 2.0.1
                 bap_uri: https://ondc.hotelbap.com/
                 bap_id: ondc.hotelbap.com
@@ -8264,19 +9114,538 @@ x-examples:
                 bpp_id: ondc.hotelbpp.com
                 ttl: PT30S
               message:
-                ref_id: O1
-                phone: '0112323232'
-                email: help@hotelbpp.com
+                order:
+                  id: O1
+                  status: COMPLETED
+                  provider:
+                    id: P1
+                    tags:
+                      - descriptor:
+                          code: INCLUSIONS
+                          name: Inclusions
+                        display: true
+                        list:
+                          - descriptor:
+                              code: FREE_TOILETRIES
+                          - descriptor:
+                              code: IRONING_FACILITIES
+                          - descriptor:
+                              code: LAN
+                          - descriptor:
+                              code: HAIR_DRYER
+                      - descriptor:
+                          code: EXCLUSIONS
+                          name: Exclusions
+                        display: true
+                        list:
+                          - descriptor:
+                              code: MICROWAVE
+                          - descriptor:
+                              code: REFRIGERATOR
+                          - descriptor:
+                              code: WASHING_MACHINE
+                          - descriptor:
+                              code: COOKING_APPLIANCES
+                  items:
+                    - id: Accommodation-1
+                      location_ids:
+                        - L1
+                      quantity:
+                        selected:
+                          count: 1
+                      add_ons:
+                        - id: full-board
+                      tags:
+                        - descriptor:
+                            code: INCLUSIONS
+                            name: Inclusions
+                          display: true
+                          list:
+                            - descriptor:
+                                code: PATIO
+                            - descriptor:
+                                code: LAWN
+                            - descriptor:
+                                code: GARDEN
+                            - descriptor:
+                                code: PICNIC_AREA
+                        - descriptor:
+                            code: EXCLUSIONS
+                            name: Exclusions
+                          display: true
+                          list:
+                            - descriptor:
+                                code: OUTDOOR_FURNITURE
+                            - descriptor:
+                                code: SUN_DECK
+                            - descriptor:
+                                code: SUN_BEDS
+                            - descriptor:
+                                code: BEACH_BEDS
+                  cancellation_terms:
+                    - cancellation_fee:
+                        percentage: '10'
+                      cancel_by:
+                        range:
+                          start: '2023-12-20T05:28:04.300Z'
+                          end: '2023-12-22T05:28:04.300Z'
+                      cancellation_eligible: true
+                  quote:
+                    price:
+                      currency: INR
+                      value: '3025.00'
+                    breakup:
+                      - title: BASE_PRICE
+                        item:
+                          id: Accommodation-1
+                          quantity:
+                            selected:
+                              count: 1
+                          price:
+                            currency: INR
+                            value: '2000.00'
+                        price:
+                          currency: INR
+                          value: '2000.00'
+                      - title: ADD_ONS
+                        item:
+                          id: Accommodation-1
+                          add_ons:
+                            - id: full-board
+                        price:
+                          currency: INR
+                          value: '500.00'
+                      - title: TAX
+                        item:
+                          id: Accommodation-1
+                          tags:
+                            - descriptor:
+                                code: TAX
+                              list:
+                                - descriptor:
+                                    name: service tax
+                                  value: 9 %
+                                - descriptor:
+                                    name: gst
+                                  value: 12 %
+                        price:
+                          currency: INR
+                          value: '525'
+                    ttl: P1D
+                  payments:
+                    - id: pymnt-3
+                      type: PART_PAYMENT
+                      status: PAID
+                      tags:
+                        - descriptor:
+                            code: LINKED_PAYMENTS
+                          list:
+                            - descriptor:
+                                code: pymnt-4
+                              value: '1'
+                            - descriptor:
+                                code: pymnt-5
+                              value: '2'
+                    - id: pymnt-4
+                      type: PRE_ORDER
+                      status: PAID
+                      collected_by: BAP
+                      tags:
+                        - descriptor:
+                            code: ADV_DEPOSIT
+                      params:
+                        currency: INR
+                        amount: '2000.00'
+                        transaction_id: payment-utr-1234
+                        bank_code: Bank Code of Seller App
+                        bank_account_number: Bank Account Number of Seller App
+                        virtual_payment_address: ' VPA of Seller App'
+                    - id: pymnt-5
+                      type: ON_FULFILLMENT
+                      status: PAID
+                      collected_by: BPP
+                      tags:
+                        - descriptor:
+                            code: FINAL_PAYMENT
+                      params:
+                        currency: INR
+                        amount: '1025.00'
+                        transaction_id: payment-utr-5678
+                        bank_code: Bank Code of Buyer App
+                        bank_account_number: Bank Account Number of Buyer App
+                        virtual_payment_address: VPA of Buyer App
+                      time:
+                        timestamp: '2023-12-20T05:28:09.500Z'
+                  billing:
+                    name: Sandeep S
+                    address: Dwarka, Delhi-110075
+                    state:
+                      name: Delhi
+                    city:
+                      name: Delhi
+                    organization:
+                      descriptor:
+                        name: ONDC
+                      address: ONDC, Delhi-110049
+                    email: email@ondc.org
+                    phone: '1704380085'
+                    tax_id: GSTIN1234567890
+                  fulfillments:
+                    - id: customer-1
+                      customer:
+                        person:
+                          name: Sandeep S
+                          age: '25'
+                          dob: '2023-12-20'
+                          gender: M
+                          creds:
+                            - id: AADHAAR_NO_123
+                              type: AADHAAR
+                        contact:
+                          phone: '1704380085'
+                          email: email@ondc.org
+                  tags:
+                    - descriptor:
+                        code: BAP_TERMS
+                        name: BAP Terms of Engagemen
+                      display: false
+                      list:
+                        - descriptor:
+                            code: BUYER_FINDER_FEES_PERCENTAGE
+                          value: '1'
+                        - descriptor:
+                            code: SETTLEMENT_AMOUNT
+                          value: '12505'
+                        - descriptor:
+                            code: SETTLEMENT_TYPE
+                          value: NEFT
+                        - descriptor:
+                            code: DELAY_INTEREST
+                          value: '2.5'
+                        - descriptor:
+                            code: STATIC_TERMS
+                          value: https://api.example-bap.com/booking/terms
+                        - descriptor:
+                            code: MANDATORY_ARBITRATION
+                          value: 'true'
+                        - descriptor:
+                            code: COURT_JURISDICTION
+                          value: New Delhi
+                        - descriptor:
+                            code: SETTLEMENT_BASIS
+                          value: Delivery
+                    - descriptor:
+                        code: BPP_TERMS
+                        name: BPP Terms of Engagement
+                      display: false
+                      list:
+                        - descriptor:
+                            code: BUYER_FINDER_FEES_PERCENTAGE
+                          value: '1'
+                        - descriptor:
+                            code: SETTLEMENT_WINDOW
+                          value: PT60M
+                        - descriptor:
+                            code: SETTLEMENT_BASIS
+                          value: Delivery
+                        - descriptor:
+                            code: SETTLEMENT_TYPE
+                          value: upi
+                        - descriptor:
+                            code: MANDATORY_ARBITRATION
+                          value: 'true'
+                        - descriptor:
+                            code: COURT_JURISDICTION
+                          value: New Delhi
+                        - descriptor:
+                            code: DELAY_INTEREST
+                          value: '2.5'
+                        - descriptor:
+                            code: STATIC_TERMS
+                          value: https://www.abc.com/settlement-terms/
+                        - descriptor:
+                            code: SETTLEMENT_AMOUNT
+                          value: '12505'
+                        - descriptor:
+                            code: SETTLEMENT_BANK_CODE
+                          value: XXXXXXXX
+                        - descriptor:
+                            code: SETTLEMENT_BANK_ACCOUNT_NUMBER
+                          value: xxxxxxxxxxxxxx
+                  documents:
+                    - descriptor:
+                        code: BOOKING_CONFIRMATION
+                        name: Booking Confirmation
+                      url: https://confirmation-O1.ondc.hotelbpp.com
+                      mime_type: application/pdf
+                    - descriptor:
+                        code: INVOICE
+                        name: invoice
+                      url: https://invoice-O1.ondc.hotelbpp.com
+                      mime_type: application/pdf
+                  updated_at: '2023-12-20T05:28:10.000Z'
       on_update:
         examples:
           - summary: on_updateundefined
-            value: *ref_33
+            value:
+              context:
+                domain: ONDC:TRV13
+                location:
+                  country:
+                    code: IND
+                  city:
+                    code: std:080
+                transaction_id: b9aaecca-10b7-4d19-b640-b047a7c62196
+                message_id: af986fb8-cb82-4824-be12-fcbc405b6608
+                action: on_update
+                timestamp: '2023-12-20T05:28:05.395Z'
+                version: 2.0.1
+                bap_uri: https://ondc.hotelbap.com/
+                bap_id: ondc.hotelbap.com
+                bpp_uri: https://ondc.hotelbpp.com/
+                bpp_id: ondc.hotelbpp.com
+                ttl: PT30S
+              message:
+                order:
+                  id: O1
+                  status: COMPLETED
+                  provider:
+                    id: P1
+                    tags:
+                      - descriptor:
+                          code: INCLUSIONS
+                          name: Inclusions
+                        display: true
+                        list:
+                          - descriptor:
+                              code: FREE_TOILETRIES
+                          - descriptor:
+                              code: IRONING_FACILITIES
+                          - descriptor:
+                              code: LAN
+                          - descriptor:
+                              code: HAIR_DRYER
+                      - descriptor:
+                          code: EXCLUSIONS
+                          name: Exclusions
+                        display: true
+                        list:
+                          - descriptor:
+                              code: MICROWAVE
+                          - descriptor:
+                              code: REFRIGERATOR
+                          - descriptor:
+                              code: WASHING_MACHINE
+                          - descriptor:
+                              code: COOKING_APPLIANCES
+                  items:
+                    - id: Accommodation-1
+                      location_ids:
+                        - L1
+                      quantity:
+                        selected:
+                          count: 1
+                      add_ons:
+                        - id: full-board
+                      tags:
+                        - descriptor:
+                            code: INCLUSIONS
+                            name: Inclusions
+                          display: true
+                          list:
+                            - descriptor:
+                                code: PATIO
+                            - descriptor:
+                                code: LAWN
+                            - descriptor:
+                                code: GARDEN
+                            - descriptor:
+                                code: PICNIC_AREA
+                        - descriptor:
+                            code: EXCLUSIONS
+                            name: Exclusions
+                          display: true
+                          list:
+                            - descriptor:
+                                code: OUTDOOR_FURNITURE
+                            - descriptor:
+                                code: SUN_DECK
+                            - descriptor:
+                                code: SUN_BEDS
+                            - descriptor:
+                                code: BEACH_BEDS
+                  cancellation_terms:
+                    - cancellation_fee:
+                        percentage: '10'
+                      cancel_by:
+                        range:
+                          start: '2023-12-20T05:28:04.300Z'
+                          end: '2023-12-22T05:28:04.300Z'
+                      cancellation_eligible: true
+                  quote:
+                    price:
+                      currency: INR
+                      value: '3025.00'
+                    breakup:
+                      - title: BASE_PRICE
+                        item:
+                          id: Accommodation-1
+                          quantity:
+                            selected:
+                              count: 1
+                          price:
+                            currency: INR
+                            value: '2000.00'
+                        price:
+                          currency: INR
+                          value: '2000.00'
+                      - title: ADD_ONS
+                        item:
+                          id: Accommodation-1
+                          add_ons:
+                            - id: full-board
+                        price:
+                          currency: INR
+                          value: '500.00'
+                      - title: TAX
+                        item:
+                          id: Accommodation-1
+                          tags:
+                            - descriptor:
+                                code: TAX
+                              list:
+                                - descriptor:
+                                    name: service tax
+                                  value: 9 %
+                                - descriptor:
+                                    name: gst
+                                  value: 12 %
+                        price:
+                          currency: INR
+                          value: '525'
+                    ttl: P1D
+                  payments:
+                    - id: pymnt-3
+                      type: PART_PAYMENT
+                      status: PAID
+                      tags:
+                        - descriptor:
+                            code: LINKED_PAYMENTS
+                          list:
+                            - descriptor:
+                                code: pymnt-4
+                              value: '1'
+                            - descriptor:
+                                code: pymnt-5
+                              value: '2'
+                    - id: pymnt-4
+                      type: PRE_ORDER
+                      status: PAID
+                      collected_by: BAP
+                      tags:
+                        - descriptor:
+                            code: ADV_DEPOSIT
+                      params:
+                        currency: INR
+                        amount: '2000.00'
+                        transaction_id: payment-utr-1234
+                        bank_account_number: Bank Account Number of Seller App
+                        virtual_payment_address: ' VPA of Seller App'
+                    - id: pymnt-5
+                      type: ON_FULFILLMENT
+                      status: PAID
+                      collected_by: BPP
+                      params:
+                        currency: INR
+                        amount: '1025.00'
+                        transaction_id: payment-utr-5678
+                        bank_account_number: Bank Account Number of Buyer App
+                        virtual_payment_address: ' VPA of Buyer App'
+                      time:
+                        timestamp: '2023-12-20T05:28:09.500Z'
+                  billing:
+                    name: Sandeep S
+                    address: Dwarka, Delhi-110075
+                    state:
+                      name: Delhi
+                    city:
+                      name: Delhi
+                    organization:
+                      descriptor:
+                        name: ONDC
+                      address: ONDC, Delhi-110049
+                    email: email@ondc.org
+                    phone: '1704380085'
+                    tax_id: GSTIN1234567890
+                  fulfillments:
+                    - id: customer-1
+                      customer:
+                        person:
+                          name: Sandeep S
+                          age: '25'
+                          dob: '2023-12-20'
+                          gender: M
+                          creds:
+                            - id: AADHAAR_NO_123
+                              type: AADHAAR
+                        contact:
+                          phone: '1704380085'
+                          email: email@ondc.org
+                  tags:
+                    - descriptor:
+                        code: BAP_TERMS
+                      list:
+                        - descriptor:
+                            code: STATIC_TERMS
+                          value: ''
+                        - descriptor:
+                            code: STATIC_TERMS_NEW
+                          value: >-
+                            https://github.com/ONDC-Official/NP-Static-Terms/buyerNP_BNP/1.0/tc.pdf
+                        - descriptor:
+                            code: EFFECTIVE_DATE
+                          value: '2024-01-01T00:00:00.000Z'
+                    - descriptor:
+                        code: BUYER_FINDER_FEES
+                      list:
+                        - descriptor:
+                            code: BUYER_FINDER_FEES_PERCENTAGE
+                          value: '3'
+                    - descriptor:
+                        code: BPP_TERMS
+                      list:
+                        - descriptor:
+                            code: MAX_LIABILITY
+                          value: '2'
+                        - descriptor:
+                            code: MAX_LIABILITY_CAP
+                          value: '1000.00'
+                        - descriptor:
+                            code: MANDATORY_ARBITRATION
+                          value: 'false'
+                        - descriptor:
+                            code: COURT_JURISDICTION
+                          value: New Delhi
+                        - descriptor:
+                            code: DELAY_INTEREST
+                          value: New Delhi
+                        - descriptor:
+                            code: TAX_NUMBER
+                          value: GST_NUMBER_SELLERNP
+                  documents:
+                    - descriptor:
+                        code: BOOKING_CONFIRMATION
+                      url: https://confirmation-O1.ondc.hotelbpp.com
+                    - descriptor:
+                        code: INVOICE
+                      url: https://invoice-O1.ondc.hotelbpp.com
+                  updated_at: '2023-12-20T05:28:10.000Z'
 x-attributes:
   hotel:
     attribute_set:
       search:
         context:
-          location: &ref_35
+          location: &ref_30
             country:
               code:
                 required: MANDATORY
@@ -8291,31 +9660,31 @@ x-attributes:
                 owner: BAP
                 usage: std:080
                 description: Describes the city code this location is, or is located within
-          domain: &ref_36
+          domain: &ref_31
             required: MANDATORY
             type: string
             owner: BAP
             usage: ONDC:TRV13
             description: Describes domain code that is relevant to this transaction context
-          timestamp: &ref_37
+          timestamp: &ref_32
             required: MANDATORY
             type: string
             owner: BAP
             usage: 2023-03-23T04:41:16.000Z
             description: Describes tme of request generation in RFC3339 format
-          bap_id: &ref_38
+          bap_id: &ref_33
             required: MANDATORY
             type: string
             owner: BAP
             usage: ondc.hotelbap.com
             description: Describes subscriber ID of the BAP
-          transaction_id: &ref_39
+          transaction_id: &ref_34
             required: MANDATORY
             type: string
             owner: BAP
             usage: 6743e9e2
             description: Describes  a unique value which persists across all API calls
-          message_id: &ref_40
+          message_id: &ref_35
             required: MANDATORY
             type: string
             owner: BAP
@@ -8323,7 +9692,7 @@ x-attributes:
             description: >-
               Describes a unique value which persists during a request /
               callback cycle.
-          version: &ref_41
+          version: &ref_36
             required: MANDATORY
             type: integer
             owner: BAP
@@ -8331,7 +9700,7 @@ x-attributes:
             description: >-
               Describes the version of transaction protocol being used by the
               sender.
-          action: &ref_42
+          action: &ref_37
             required: MANDATORY
             type: string
             owner: BAP
@@ -8339,7 +9708,7 @@ x-attributes:
             description: >-
               Describes the Beckn protocol method being called by the sender and
               executed at the receiver.
-          bap_uri: &ref_43
+          bap_uri: &ref_38
             required: MANDATORY
             type: string
             owner: BAP
@@ -8347,7 +9716,7 @@ x-attributes:
             description: >-
               Describes subscriber URL of the BAP for accepting callbacks from
               BPPs.
-          ttl: &ref_44
+          ttl: &ref_39
             required: MANDATORY
             type: string
             owner: BAP
@@ -8365,7 +9734,7 @@ x-attributes:
                   owner: BAP
                   usage: HOTEL
                   description: Describes the category code for search's intent.
-              time: &ref_34
+              time: &ref_29
                 label:
                   required: OPTIONAL
                   type: string
@@ -8409,7 +9778,7 @@ x-attributes:
                     usage: 560100
                     description: Describes the area code of the location.
             provider:
-              time: *ref_34
+              time: *ref_29
               id:
                 required: OPTIONAL
                 type: string
@@ -8418,28 +9787,28 @@ x-attributes:
                 description: Describes the provider id.
       on_search:
         context:
-          location: *ref_35
-          domain: *ref_36
-          timestamp: *ref_37
-          bap_id: *ref_38
-          transaction_id: *ref_39
-          message_id: *ref_40
-          version: *ref_41
-          action: *ref_42
-          bap_uri: *ref_43
-          bpp_uri: &ref_45
+          location: *ref_30
+          domain: *ref_31
+          timestamp: *ref_32
+          bap_id: *ref_33
+          transaction_id: *ref_34
+          message_id: *ref_35
+          version: *ref_36
+          action: *ref_37
+          bap_uri: *ref_38
+          bpp_uri: &ref_40
             required: MANDATORY
             type: string
             owner: BPP
             usage: ' https://ondc.hotelbpp.com/'
             description: Describes subscriber URL of the BPP for accepting calls from BAPs.
-          bpp_id: &ref_46
+          bpp_id: &ref_41
             required: MANDATORY
             type: string
             owner: BPP
             usage: ondc.hotelbpp.com
             description: Describes subscriber ID of the BPP
-          ttl: *ref_44
+          ttl: *ref_39
         message:
           catalog:
             descriptor:
@@ -8597,17 +9966,17 @@ x-attributes:
                   required: OPTIONAL
                   type: string
                   owner: BPP
-                  usage: PRE-ORDER
+                  usage: PRE_ORDER
                   description: Describes the payment type.
               items:
-                id: &ref_48
+                id: &ref_43
                   required: MANDATORY
                   type: string
                   owner: BPP
                   usage: Accommodation-1
                   description: Describes the item ID.
                 time:
-                  label: &ref_47
+                  label: &ref_42
                     required: MANDATORY
                     type: string
                     owner: BPP
@@ -8739,13 +10108,13 @@ x-attributes:
                       description: Describes the price's maximum value.
       select:
         context:
-          location: *ref_35
-          domain: *ref_36
-          timestamp: *ref_37
-          bap_id: *ref_38
-          transaction_id: *ref_39
-          message_id: *ref_40
-          version: *ref_41
+          location: *ref_30
+          domain: *ref_31
+          timestamp: *ref_32
+          bap_id: *ref_33
+          transaction_id: *ref_34
+          message_id: *ref_35
+          version: *ref_36
           action:
             required: MANDATORY
             type: string
@@ -8754,21 +10123,21 @@ x-attributes:
             description: >-
               Describes the Beckn protocol method being called by the sender and
               executed at the receiver.
-          bap_uri: *ref_43
-          bpp_uri: *ref_45
-          bpp_id: *ref_46
-          ttl: *ref_44
+          bap_uri: *ref_38
+          bpp_uri: *ref_40
+          bpp_id: *ref_41
+          ttl: *ref_39
         message:
           order:
             provider:
-              id: &ref_49
+              id: &ref_44
                 required: MANDATORY
                 type: string
                 owner: BPP
                 usage: P1
                 description: Describes the provider ID.
               time:
-                label: *ref_47
+                label: *ref_42
                 range:
                   start:
                     required: MANDATORY
@@ -8782,15 +10151,15 @@ x-attributes:
                     owner: BAP
                     usage: 2023-12-27T00:00:00.000Z
                     description: Describes the category code for search's intent.
-            items: &ref_52
-              id: *ref_48
+            items: &ref_47
+              id: *ref_43
               location_ids:
                 required: MANDATORY
                 type: string
                 owner: BPP
                 usage: L1
                 description: Describes the location ID.
-              quantity: &ref_55
+              quantity: &ref_50
                 selected:
                   count:
                     required: MANDATORY
@@ -8798,7 +10167,7 @@ x-attributes:
                     owner: BAP
                     usage: 1
                     description: Describes quantity count of the selected item.
-              add_ons: &ref_50
+              add_ons: &ref_45
                 id:
                   required: MANDATORY
                   type: string
@@ -8807,13 +10176,13 @@ x-attributes:
                   description: Describes add_ons id the selected item.
       on_select:
         context:
-          location: *ref_35
-          domain: *ref_36
-          timestamp: *ref_37
-          bap_id: *ref_38
-          transaction_id: *ref_39
-          message_id: *ref_40
-          version: *ref_41
+          location: *ref_30
+          domain: *ref_31
+          timestamp: *ref_32
+          bap_id: *ref_33
+          transaction_id: *ref_34
+          message_id: *ref_35
+          version: *ref_36
           action:
             required: MANDATORY
             type: string
@@ -8822,18 +10191,18 @@ x-attributes:
             description: >-
               Describes the Beckn protocol method being called by the sender and
               executed at the receiver.
-          bap_uri: *ref_43
-          bpp_uri: *ref_45
-          bpp_id: *ref_46
-          ttl: *ref_44
+          bap_uri: *ref_38
+          bpp_uri: *ref_40
+          bpp_id: *ref_41
+          ttl: *ref_39
         message:
           order:
-            provider: &ref_51
-              id: *ref_49
+            provider: &ref_46
+              id: *ref_44
             items:
-              id: *ref_48
-              add_ons: *ref_50
-            quote: &ref_56
+              id: *ref_43
+              add_ons: *ref_45
+            quote: &ref_51
               price:
                 currency:
                   required: MANDATORY
@@ -8916,27 +10285,27 @@ x-attributes:
                     usage: 2500
                     description: Describes the price for breakup
             payments:
-              id: &ref_53
+              id: &ref_48
                 required: MANDATORY
                 type: string
                 owner: BPP
                 usage: ' pymnt-1'
                 description: Describes the payment id.
-              type: &ref_54
+              type: &ref_49
                 required: MANDATORY
                 type: string
                 owner: BPP
-                usage: PRE-ORDER
+                usage: PRE_ORDER
                 description: Describes the payment type.
       init:
         context:
-          location: *ref_35
-          domain: *ref_36
-          timestamp: *ref_37
-          bap_id: *ref_38
-          transaction_id: *ref_39
-          message_id: *ref_40
-          version: *ref_41
+          location: *ref_30
+          domain: *ref_31
+          timestamp: *ref_32
+          bap_id: *ref_33
+          transaction_id: *ref_34
+          message_id: *ref_35
+          version: *ref_36
           action:
             required: MANDATORY
             type: string
@@ -8945,44 +10314,44 @@ x-attributes:
             description: >-
               Describes the Beckn protocol method being called by the sender and
               executed at the receiver.
-          bap_uri: *ref_43
-          bpp_uri: *ref_45
-          bpp_id: *ref_46
-          ttl: *ref_44
+          bap_uri: *ref_38
+          bpp_uri: *ref_40
+          bpp_id: *ref_41
+          ttl: *ref_39
         message:
           order:
-            provider: *ref_51
-            items: *ref_52
+            provider: *ref_46
+            items: *ref_47
             payments:
-              id: *ref_53
-              type: *ref_54
+              id: *ref_48
+              type: *ref_49
               status:
                 required: OPTIONAL
                 type: string
                 owner: BAP
-                usage: NOT-PAID
+                usage: NOT_PAID
                 description: Describes the payment status.
-              collected_by: &ref_57
+              collected_by: &ref_52
                 required: OPTIONAL
                 type: string
                 owner: BAP
                 usage: BAP
                 description: Describes the payment's collection mode.
-              params: &ref_58
-                bank_account_number: &ref_62
+              params: &ref_53
+                bank_account_number: &ref_57
                   required: OPTIONAL
                   type: string
                   owner: BAP
                   usage: 12421I24
                   description: Describes the bank account number.
-                virtual_payment_address: &ref_63
+                virtual_payment_address: &ref_58
                   required: OPTIONAL
                   type: string
                   owner: BAP
                   usage: sds@okicic.in
                   description: Describes the virtual payment address.
-            billing: &ref_59
-              name: &ref_70
+            billing: &ref_54
+              name: &ref_65
                 required: MANDATORY
                 type: string
                 owner: BAP
@@ -8994,21 +10363,21 @@ x-attributes:
                 owner: BAP
                 usage: Dwarka, Delhi-110075
                 description: Describes the billing address.
-              state: &ref_71
+              state: &ref_66
                 name:
                   required: MANDATORY
                   type: string
                   owner: BAP
                   usage: Delhi
                   description: Describes the billing's state name.
-              city: &ref_72
+              city: &ref_67
                 name:
                   required: MANDATORY
                   type: string
                   owner: BAP
                   usage: Delhi
                   description: Describes the billing city name.
-              organization: &ref_73
+              organization: &ref_68
                 descriptor:
                   name:
                     required: MANDATORY
@@ -9022,25 +10391,25 @@ x-attributes:
                   owner: BAP
                   usage: ONDC, Delhi-110049
                   description: Describes the organization address.
-              email: &ref_74
+              email: &ref_69
                 required: MANDATORY
                 type: string
                 owner: BAP
                 usage: email@ondc.org
                 description: Describes the billing email.
-              phone: &ref_75
+              phone: &ref_70
                 required: MANDATORY
                 type: string
                 owner: BAP
                 usage: ONDC, Delhi-110049
                 description: Describes the billing phone.
-              tax_id: &ref_76
+              tax_id: &ref_71
                 required: MANDATORY
                 type: string
                 owner: BAP
                 usage: GSTIN1234567890
                 description: Describes the tax id.
-            fulfillments: &ref_60
+            fulfillments: &ref_55
               id:
                 required: MANDATORY
                 type: string
@@ -9103,13 +10472,13 @@ x-attributes:
                     description: Describes the customer email for fulfillments.
       on_init:
         context:
-          location: *ref_35
-          domain: *ref_36
-          timestamp: *ref_37
-          bap_id: *ref_38
-          transaction_id: *ref_39
-          message_id: *ref_40
-          version: *ref_41
+          location: *ref_30
+          domain: *ref_31
+          timestamp: *ref_32
+          bap_id: *ref_33
+          transaction_id: *ref_34
+          message_id: *ref_35
+          version: *ref_36
           action:
             required: MANDATORY
             type: string
@@ -9118,40 +10487,40 @@ x-attributes:
             description: >-
               Describes the Beckn protocol method being called by the sender and
               executed at the receiver.
-          bap_uri: *ref_43
-          bpp_uri: *ref_45
-          bpp_id: *ref_46
-          ttl: *ref_44
+          bap_uri: *ref_38
+          bpp_uri: *ref_40
+          bpp_id: *ref_41
+          ttl: *ref_39
         message:
           order:
-            provider: *ref_51
-            items: &ref_64
-              id: *ref_48
-              add_ons: *ref_50
-              quantity: *ref_55
-            quote: *ref_56
+            provider: *ref_46
+            items: &ref_59
+              id: *ref_43
+              add_ons: *ref_45
+              quantity: *ref_50
+            quote: *ref_51
             payments:
-              id: *ref_53
-              type: *ref_54
-              status: &ref_61
+              id: *ref_48
+              type: *ref_49
+              status: &ref_56
                 required: MANDATORY
                 type: string
                 owner: BAP
-                usage: NOT-PAID
+                usage: NOT_PAID
                 description: Describes the payment status.
-              collected_by: *ref_57
-              params: *ref_58
-            billing: *ref_59
-            fulfillments: *ref_60
+              collected_by: *ref_52
+              params: *ref_53
+            billing: *ref_54
+            fulfillments: *ref_55
       confirm:
         context:
-          location: *ref_35
-          domain: *ref_36
-          timestamp: *ref_37
-          bap_id: *ref_38
-          transaction_id: *ref_39
-          message_id: *ref_40
-          version: *ref_41
+          location: *ref_30
+          domain: *ref_31
+          timestamp: *ref_32
+          bap_id: *ref_33
+          transaction_id: *ref_34
+          message_id: *ref_35
+          version: *ref_36
           action:
             required: MANDATORY
             type: string
@@ -9160,22 +10529,22 @@ x-attributes:
             description: >-
               Describes the Beckn protocol method being called by the sender and
               executed at the receiver.
-          bap_uri: *ref_43
-          bpp_uri: *ref_45
-          bpp_id: *ref_46
-          ttl: *ref_44
+          bap_uri: *ref_38
+          bpp_uri: *ref_40
+          bpp_id: *ref_41
+          ttl: *ref_39
         message:
           order:
-            provider: *ref_51
-            items: *ref_52
-            payments: &ref_65
-              id: *ref_53
-              type: *ref_54
-              status: *ref_61
-              collected_by: *ref_57
+            provider: *ref_46
+            items: *ref_47
+            payments: &ref_60
+              id: *ref_48
+              type: *ref_49
+              status: *ref_56
+              collected_by: *ref_52
               params:
-                bank_account_number: *ref_62
-                virtual_payment_address: *ref_63
+                bank_account_number: *ref_57
+                virtual_payment_address: *ref_58
                 currency:
                   required: OPTIONAL
                   type: string
@@ -9194,17 +10563,17 @@ x-attributes:
                   owner: BAP
                   usage: INR
                   description: Describes the transaction id.
-            billing: *ref_59
-            fulfillments: *ref_60
+            billing: *ref_54
+            fulfillments: *ref_55
       on_confirm:
         context:
-          location: *ref_35
-          domain: *ref_36
-          timestamp: *ref_37
-          bap_id: *ref_38
-          transaction_id: *ref_39
-          message_id: *ref_40
-          version: *ref_41
+          location: *ref_30
+          domain: *ref_31
+          timestamp: *ref_32
+          bap_id: *ref_33
+          transaction_id: *ref_34
+          message_id: *ref_35
+          version: *ref_36
           action:
             required: MANDATORY
             type: string
@@ -9213,13 +10582,13 @@ x-attributes:
             description: >-
               Describes the Beckn protocol method being called by the sender and
               executed at the receiver.
-          bap_uri: *ref_43
-          bpp_uri: *ref_45
-          bpp_id: *ref_46
-          ttl: *ref_44
+          bap_uri: *ref_38
+          bpp_uri: *ref_40
+          bpp_id: *ref_41
+          ttl: *ref_39
         message:
           order:
-            id: &ref_66
+            id: &ref_61
               required: MANDATORY
               type: string
               owner: BPP
@@ -9231,13 +10600,13 @@ x-attributes:
               owner: BPP
               usage: ACTIVE
               description: Describes the order status.
-            provider: *ref_51
-            items: *ref_64
-            quote: *ref_56
-            payments: *ref_65
-            billing: *ref_59
-            fulfillments: *ref_60
-            updated_at: &ref_67
+            provider: *ref_46
+            items: *ref_59
+            quote: *ref_51
+            payments: *ref_60
+            billing: *ref_54
+            fulfillments: *ref_55
+            updated_at: &ref_62
               required: MANDATORY
               type: string
               owner: BPP
@@ -9245,13 +10614,13 @@ x-attributes:
               description: Describes the order updated at value.
       status:
         context:
-          location: *ref_35
-          domain: *ref_36
-          timestamp: *ref_37
-          bap_id: *ref_38
-          transaction_id: *ref_39
-          message_id: *ref_40
-          version: *ref_41
+          location: *ref_30
+          domain: *ref_31
+          timestamp: *ref_32
+          bap_id: *ref_33
+          transaction_id: *ref_34
+          message_id: *ref_35
+          version: *ref_36
           action:
             required: MANDATORY
             type: string
@@ -9260,21 +10629,21 @@ x-attributes:
             description: >-
               Describes the Beckn protocol method being called by the sender and
               executed at the receiver.
-          bap_uri: *ref_43
-          bpp_uri: *ref_45
-          bpp_id: *ref_46
-          ttl: *ref_44
+          bap_uri: *ref_38
+          bpp_uri: *ref_40
+          bpp_id: *ref_41
+          ttl: *ref_39
         message:
-          order_id: *ref_66
+          order_id: *ref_61
       on_status:
         context:
-          location: *ref_35
-          domain: *ref_36
-          timestamp: *ref_37
-          bap_id: *ref_38
-          transaction_id: *ref_39
-          message_id: *ref_40
-          version: *ref_41
+          location: *ref_30
+          domain: *ref_31
+          timestamp: *ref_32
+          bap_id: *ref_33
+          transaction_id: *ref_34
+          message_id: *ref_35
+          version: *ref_36
           action:
             required: MANDATORY
             type: string
@@ -9283,32 +10652,32 @@ x-attributes:
             description: >-
               Describes the Beckn protocol method being called by the sender and
               executed at the receiver.
-          bap_uri: *ref_43
-          bpp_uri: &ref_68
+          bap_uri: *ref_38
+          bpp_uri: &ref_63
             required: MANDATORY
             type: string
             owner: BPP
             usage: https://ondc.hotelbpp.com/
             description: Describes subscriber URL of the BPP for accepting calls from BAPs.
-          bpp_id: *ref_46
-          ttl: *ref_44
+          bpp_id: *ref_41
+          ttl: *ref_39
         message:
           order:
-            id: *ref_66
-            status: &ref_69
+            id: *ref_61
+            status: &ref_64
               required: MANDATORY
               type: string
               owner: BPP
               usage: COMPLETED
               description: Describes the order status.
-            provider: *ref_51
-            items: *ref_64
-            quote: *ref_56
-            payments: *ref_65
-            billing: *ref_59
-            fulfillments: *ref_60
-            updated_at: *ref_67
-            documents: &ref_77
+            provider: *ref_46
+            items: *ref_59
+            quote: *ref_51
+            payments: *ref_60
+            billing: *ref_54
+            fulfillments: *ref_55
+            updated_at: *ref_62
+            documents: &ref_72
               descriptor:
                 code:
                   required: MANDATORY
@@ -9324,13 +10693,13 @@ x-attributes:
                 description: Describes the URL of the document
       update:
         context:
-          location: *ref_35
-          domain: *ref_36
-          timestamp: *ref_37
-          bap_id: *ref_38
-          transaction_id: *ref_39
-          message_id: *ref_40
-          version: *ref_41
+          location: *ref_30
+          domain: *ref_31
+          timestamp: *ref_32
+          bap_id: *ref_33
+          transaction_id: *ref_34
+          message_id: *ref_35
+          version: *ref_36
           action:
             required: MANDATORY
             type: string
@@ -9339,10 +10708,10 @@ x-attributes:
             description: >-
               Describes the Beckn protocol method being called by the sender and
               executed at the receiver.
-          bap_uri: *ref_43
-          bpp_uri: *ref_45
-          bpp_id: *ref_46
-          ttl: *ref_44
+          bap_uri: *ref_38
+          bpp_uri: *ref_40
+          bpp_id: *ref_41
+          ttl: *ref_39
         message:
           update_target:
             required: MANDATORY
@@ -9358,16 +10727,16 @@ x-attributes:
                 owner: BAP
                 usage: Dwarka, Delhi-110076
                 description: Describes the billing address.
-            id: *ref_66
+            id: *ref_61
       on_update:
         context:
-          location: *ref_35
-          domain: *ref_36
-          timestamp: *ref_37
-          bap_id: *ref_38
-          transaction_id: *ref_39
-          message_id: *ref_40
-          version: *ref_41
+          location: *ref_30
+          domain: *ref_31
+          timestamp: *ref_32
+          bap_id: *ref_33
+          transaction_id: *ref_34
+          message_id: *ref_35
+          version: *ref_36
           action:
             required: MANDATORY
             type: string
@@ -9376,44 +10745,44 @@ x-attributes:
             description: >-
               Describes the Beckn protocol method being called by the sender and
               executed at the receiver.
-          bap_uri: *ref_43
-          bpp_uri: *ref_68
-          bpp_id: *ref_46
-          ttl: *ref_44
+          bap_uri: *ref_38
+          bpp_uri: *ref_63
+          bpp_id: *ref_41
+          ttl: *ref_39
         message:
           order:
-            id: *ref_66
-            status: *ref_69
-            provider: *ref_51
-            items: *ref_64
-            quote: *ref_56
-            payments: *ref_65
+            id: *ref_61
+            status: *ref_64
+            provider: *ref_46
+            items: *ref_59
+            quote: *ref_51
+            payments: *ref_60
             billing:
-              name: *ref_70
+              name: *ref_65
               address:
                 required: MANDATORY
                 type: string
                 owner: BAP
                 usage: Dwarka, Delhi-110076
                 description: Describes the billing address.
-              state: *ref_71
-              city: *ref_72
-              organization: *ref_73
-              email: *ref_74
-              phone: *ref_75
-              tax_id: *ref_76
-            fulfillments: *ref_60
-            updated_at: *ref_67
-            documents: *ref_77
+              state: *ref_66
+              city: *ref_67
+              organization: *ref_68
+              email: *ref_69
+              phone: *ref_70
+              tax_id: *ref_71
+            fulfillments: *ref_55
+            updated_at: *ref_62
+            documents: *ref_72
       cancel:
         context:
-          location: *ref_35
-          domain: *ref_36
-          timestamp: *ref_37
-          bap_id: *ref_38
-          transaction_id: *ref_39
-          message_id: *ref_40
-          version: *ref_41
+          location: *ref_30
+          domain: *ref_31
+          timestamp: *ref_32
+          bap_id: *ref_33
+          transaction_id: *ref_34
+          message_id: *ref_35
+          version: *ref_36
           action:
             required: MANDATORY
             type: string
@@ -9422,19 +10791,19 @@ x-attributes:
             description: >-
               Describes the Beckn protocol method being called by the sender and
               executed at the receiver.
-          bap_uri: *ref_43
-          bpp_uri: *ref_45
-          bpp_id: *ref_46
-          ttl: *ref_44
+          bap_uri: *ref_38
+          bpp_uri: *ref_40
+          bpp_id: *ref_41
+          ttl: *ref_39
         message:
-          order_id: *ref_66
+          order_id: *ref_61
           cancellation_reason_id:
             required: MANDATORY
             type: string
             owner: BAP
             usage: 1
             description: Describes the cancellation reason id.
-          descriptor: &ref_78
+          descriptor: &ref_73
             short_desc:
               required: OPTIONAL
               type: string
@@ -9449,13 +10818,13 @@ x-attributes:
               description: Describes the long description.
       on_cancel:
         context:
-          location: *ref_35
-          domain: *ref_36
-          timestamp: *ref_37
-          bap_id: *ref_38
-          transaction_id: *ref_39
-          message_id: *ref_40
-          version: *ref_41
+          location: *ref_30
+          domain: *ref_31
+          timestamp: *ref_32
+          bap_id: *ref_33
+          transaction_id: *ref_34
+          message_id: *ref_35
+          version: *ref_36
           action:
             required: MANDATORY
             type: string
@@ -9464,13 +10833,13 @@ x-attributes:
             description: >-
               Describes the Beckn protocol method being called by the sender and
               executed at the receiver.
-          bap_uri: *ref_43
-          bpp_uri: *ref_45
-          bpp_id: *ref_46
-          ttl: *ref_44
+          bap_uri: *ref_38
+          bpp_uri: *ref_40
+          bpp_id: *ref_41
+          ttl: *ref_39
         message:
           order:
-            id: *ref_66
+            id: *ref_61
             status:
               required: MANDATORY
               type: string
@@ -9491,8 +10860,8 @@ x-attributes:
                   owner: BAP
                   usage: 1
                   description: Describes the order cancellation reason id.
-                descriptor: *ref_78
-            updated_at: *ref_67
+                descriptor: *ref_73
+            updated_at: *ref_62
 x-sandboxui:
   dropdown:
     - environment-name: staging
