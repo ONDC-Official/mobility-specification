@@ -1274,6 +1274,12 @@ components:
           description: URL of the credential
           type: string
           format: uri
+        issue_date:
+          type: string
+        expiry_date:
+          type: string
+        status:
+          type: string
     Customer:
       description: Describes a customer buying/availing a product or a service
       type: object
@@ -1537,6 +1543,9 @@ components:
           type: string
         height:
           description: Height of the image in pixels
+          type: string
+        name:
+          description: Describes the name for the images filed
           type: string
     Intent:
       description: >-
@@ -1851,6 +1860,11 @@ components:
               convenience_eligible:
                 description: Indicates if convenience fee is eligible
                 type: boolean
+              discount_allowed:
+                type: boolean
+        net_rate_allowed:
+          type: boolean
+          description: Indicates whether the net rate is allowed by the seller.
     Location:
       description: The physical location of something
       type: object
@@ -2382,6 +2396,23 @@ components:
           type: array
           items:
             $ref: '#/components/schemas/CancellationTerm'
+        supplier:
+          description: Describes the ONDC supplier Id.
+          type: object
+          additionalProperties: false
+          properties:
+            id:
+              type: string
+              description: Id of the supplier
+            ownership_type:
+              type: string
+              enum:
+                - GOVERNMENT
+                - PRIVATE
+        creds:
+          type: array
+          items:
+            $ref: '#/components/schemas/Credential'
     Quotation:
       description: >-
         Describes a quote. It is the estimated price of products or services
@@ -3702,6 +3733,9 @@ x-flows:
                       size_type: xs
                 providers:
                   - id: P1
+                    supplier:
+                      id: S1
+                      ownership_type: GOVERNMENT
                     descriptor:
                       name: India tourism
                       short_desc: Online Ticket Booking Service
@@ -3935,6 +3969,9 @@ x-flows:
                       size_type: xs
                 providers:
                   - id: P1
+                    supplier:
+                      id: S1
+                      ownership_type: GOVERNMENT
                     descriptor:
                       name: India tourism
                       short_desc: Online Ticket Booking Service
@@ -5028,6 +5065,9 @@ x-flows:
                       size_type: xs
                 providers:
                   - id: P1
+                    supplier:
+                      id: S1
+                      ownership_type: GOVERNMENT
                     descriptor:
                       name: India tourism
                       short_desc: Online Ticket Booking Service
@@ -21346,7 +21386,7 @@ x-flows:
                       Well-preserved heritage site with smooth entry pass
                       verification and clean surroundings.
                     images:
-                      - https://bnp.com/customer-review-image1
+                      - url: https://bnp.com/customer-review-image1
   - summary: Unreserved Entry Pass - Rating(Error Flow)
     details:
       - description: Detailed process of rating.
@@ -21465,7 +21505,7 @@ x-flows:
                       Well-preserved heritage site with smooth entry pass
                       verification and clean surroundings.
                     images:
-                      - https://bnp.com/customer-review-image1
+                      - url: https://bnp.com/customer-review-image1
       - summary: Provider returns with the an error code
         api: on_rating
         details:
