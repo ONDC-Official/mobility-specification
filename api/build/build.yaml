@@ -1274,6 +1274,12 @@ components:
           description: URL of the credential
           type: string
           format: uri
+        issue_date:
+          type: string
+        expiry_date:
+          type: string
+        status:
+          type: string
     Customer:
       description: Describes a customer buying/availing a product or a service
       type: object
@@ -1537,6 +1543,9 @@ components:
           type: string
         height:
           description: Height of the image in pixels
+          type: string
+        name:
+          description: Describes the name for the images filed
           type: string
     Intent:
       description: >-
@@ -1851,6 +1860,11 @@ components:
               convenience_eligible:
                 description: Indicates if convenience fee is eligible
                 type: boolean
+              discount_allowed:
+                type: boolean
+        net_rate_allowed:
+          type: boolean
+          description: Indicates whether the net rate is allowed by the seller.
     Location:
       description: The physical location of something
       type: object
@@ -2382,6 +2396,23 @@ components:
           type: array
           items:
             $ref: '#/components/schemas/CancellationTerm'
+        supplier:
+          description: Describes the ONDC supplier Id.
+          type: object
+          additionalProperties: false
+          properties:
+            id:
+              type: string
+              description: Id of the supplier
+            ownership_type:
+              type: string
+              enum:
+                - GOVERNMENT
+                - PRIVATE
+        creds:
+          type: array
+          items:
+            $ref: '#/components/schemas/Credential'
     Quotation:
       description: >-
         Describes a quote. It is the estimated price of products or services
@@ -3202,6 +3233,37 @@ x-enum:
               Describes a confirm-cancel request initiated by the buyer app,
               confirming the order cancellation
             reference: <PR/Issue/Discussion Links md format text
+      cancellation_reason_id:
+        - code: '000'
+          description: Technical cancellation (BAP)
+          reference: <PR/Issue/Discussion Links md format text
+        - code: '001'
+          description: Change in travel plans/ not required anymore (BAP)
+          reference: <PR/Issue/Discussion Links md format text
+        - code: '002'
+          description: Requested by accident (BAP)
+          reference: <PR/Issue/Discussion Links md format text
+        - code: '003'
+          description: Wrong ticket purchased (BAP)
+          reference: <PR/Issue/Discussion Links md format text
+        - code: '004'
+          description: Wrong start station selected (BAP)
+          reference: <PR/Issue/Discussion Links md format text
+        - code: '005'
+          description: Wrong end station selected (BAP)
+          reference: <PR/Issue/Discussion Links md format text
+        - code: '006'
+          description: QR code not working (BAP)
+          reference: <PR/Issue/Discussion Links md format text
+        - code: '007'
+          description: Service disruptions/ temporarily closed (BPP)
+          reference: <PR/Issue/Discussion Links md format text
+        - code: '008'
+          description: System error (BPP)
+          reference: <PR/Issue/Discussion Links md format text
+        - code: '009'
+          description: Order cancelled offline (BPP)
+          reference: <PR/Issue/Discussion Links md format text
   on_cancel:
     context:
       action:
@@ -6381,7 +6443,7 @@ x-flows:
               ttl: PT30S
             message:
               order_id: O1
-              cancellation_reason_id: '7'
+              cancellation_reason_id: '001'
               descriptor:
                 name: Ride Cancellation
                 code: SOFT_CANCEL
@@ -6748,7 +6810,7 @@ x-flows:
               ttl: PT30S
             message:
               order_id: O1
-              cancellation_reason_id: '7'
+              cancellation_reason_id: '001'
               descriptor:
                 name: Ride Cancellation
                 code: CONFIRM_CANCEL
@@ -12188,7 +12250,7 @@ x-flows:
               ttl: PT30S
             message:
               order_id: 077b248f
-              cancellation_reason_id: '7'
+              cancellation_reason_id: '001'
               descriptor:
                 name: Ride Cancellation
                 code: SOFT_CANCEL
@@ -12822,7 +12884,7 @@ x-flows:
                   code: std:080
               ttl: PT30S
             message:
-              cancellation_reason_id: '7'
+              cancellation_reason_id: '001'
               descriptor:
                 name: Ride Cancellation
                 code: CONFIRM_CANCEL
