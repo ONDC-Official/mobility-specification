@@ -374,43 +374,22 @@ paths:
                     rating_entity:
                       type: string
                       description: Describes the rating entity for feedback
-                    feedbacks:
+                      enum:
+                        - ITEM
+                        - ORDER
+                        - FULFILLMENT
+                        - PROVIDER
+                        - AGENT
+                        - SUPPORT
+                        - BUYER
+                    feedback:
                       type: array
                       items:
                         type: object
                         additionalProperties: false
                         properties:
-                          id:
-                            $ref: '#/components/schemas/Order/properties/id'
-                          additional_details:
-                            type: array
-                            items:
-                              $ref: '#/components/schemas/Descriptor'
-                          ref_type:
-                            description: Reference object to which we are rating
-                            type: string
-                            enum:
-                              - ITEM
-                              - ORDER
-                              - FULFILLMENT
-                              - PROVIDER
-                              - AGENT
-                              - SUPPORT
-                              - DELIVERY
-                              - PACKAGING
-                              - BUYER
-                          ref_id:
-                            description: Reference id of the ref_type
-                            type: string
-                          type:
-                            description: Describes the type of feedback
-                            type: string
-                          ask:
-                            description: Describes the question about the feedback
-                            type: string
-                          comment:
-                            description: Describes the answer about the feedback
-                            type: string
+                          descriptor:
+                            $ref: '#/components/schemas/Descriptor'
               required:
                 - context
                 - message
@@ -1295,6 +1274,12 @@ components:
           description: URL of the credential
           type: string
           format: uri
+        issue_date:
+          type: string
+        expiry_date:
+          type: string
+        status:
+          type: string
     Customer:
       description: Describes a customer buying/availing a product or a service
       type: object
@@ -1558,6 +1543,9 @@ components:
           type: string
         height:
           description: Height of the image in pixels
+          type: string
+        name:
+          description: Describes the name for the images filed
           type: string
     Intent:
       description: >-
@@ -1872,6 +1860,11 @@ components:
               convenience_eligible:
                 description: Indicates if convenience fee is eligible
                 type: boolean
+              discount_allowed:
+                type: boolean
+        net_rate_allowed:
+          type: boolean
+          description: Indicates whether the net rate is allowed by the seller.
     Location:
       description: The physical location of something
       type: object
@@ -2242,6 +2235,7 @@ components:
             - PART_PAYMENT
             - ON_CANCELLATION
             - POST_CANCELLATION
+            - REFUND
         status:
           type: string
           enum:
@@ -2402,6 +2396,23 @@ components:
           type: array
           items:
             $ref: '#/components/schemas/CancellationTerm'
+        supplier:
+          description: Describes the ONDC supplier Id.
+          type: object
+          additionalProperties: false
+          properties:
+            id:
+              type: string
+              description: Id of the supplier
+            ownership_type:
+              type: string
+              enum:
+                - GOVERNMENT
+                - PRIVATE
+        creds:
+          type: array
+          items:
+            $ref: '#/components/schemas/Credential'
     Quotation:
       description: >-
         Describes a quote. It is the estimated price of products or services
@@ -2446,6 +2457,7 @@ components:
             - PROVIDER
             - AGENT
             - SUPPORT
+            - BUYER
         id:
           description: Id of the object being rated
           type: string
@@ -2472,6 +2484,14 @@ components:
         ref_id:
           description: Reference id of the ref_type
           type: string
+        feedback:
+          description: feedback for rating
+          type: string
+        feedback_form:
+          description: >-
+            A feedback form to allow the user to provide additional information
+            on the rating provided
+          $ref: '#/components/schemas/Form'
     Region:
       description: >-
         Describes an arbitrary region of space. The network policy should
@@ -3196,7 +3216,7 @@ x-enum:
           reference: <PR/Issue/Discussion Links md format text>
       location: *ref_0
       domain: *ref_1
-    message: &ref_9
+    message: &ref_10
       order:
         items: *ref_3
         fulfillments: *ref_2
@@ -3291,6 +3311,37 @@ x-enum:
               Describes a confirm-cancel request initiated by the buyer app,
               confirming the order cancellation
             reference: <PR/Issue/Discussion Links md format text
+      cancellation_reason_id: &ref_9
+        - code: '000'
+          description: Technical cancellation (BAP)
+          reference: <PR/Issue/Discussion Links md format text
+        - code: '001'
+          description: Change in travel plans/ not required anymore (BAP)
+          reference: <PR/Issue/Discussion Links md format text
+        - code: '002'
+          description: Requested by accident (BAP)
+          reference: <PR/Issue/Discussion Links md format text
+        - code: '003'
+          description: Wrong ticket purchased (BAP)
+          reference: <PR/Issue/Discussion Links md format text
+        - code: '004'
+          description: Wrong start station selected (BAP)
+          reference: <PR/Issue/Discussion Links md format text
+        - code: '005'
+          description: Wrong end station selected (BAP)
+          reference: <PR/Issue/Discussion Links md format text
+        - code: '006'
+          description: QR code not working (BAP)
+          reference: <PR/Issue/Discussion Links md format text
+        - code: '007'
+          description: Service disruptions/ temporarily closed (BPP)
+          reference: <PR/Issue/Discussion Links md format text
+        - code: '008'
+          description: System error (BPP)
+          reference: <PR/Issue/Discussion Links md format text
+        - code: '009'
+          description: Order cancelled offline (BPP)
+          reference: <PR/Issue/Discussion Links md format text
   on_cancel:
     context:
       action:
@@ -3314,6 +3365,9 @@ x-enum:
             - code: PROVIDER
               description: Describes cancelled by PROVIDER
               reference: <PR/Issue/Discussion Links md format text>
+          reason:
+            descriptor:
+              code: *ref_9
   update:
     context:
       action:
@@ -3322,7 +3376,7 @@ x-enum:
           reference: <PR/Issue/Discussion Links md format text>
       location: *ref_0
       domain: *ref_1
-    message: *ref_9
+    message: *ref_10
   on_update:
     context:
       action:
@@ -3337,7 +3391,7 @@ x-tags:
     message:
       intent:
         tags:
-          - &ref_13
+          - &ref_14
             code: BAP_TERMS
             description: Describes the BAP Terms
             reference: <PR/Issue/Discussion Links md format text>
@@ -3379,7 +3433,7 @@ x-tags:
     message:
       catalog:
         providers:
-          items: &ref_11
+          items: &ref_12
             tags:
               - code: FARE_POLICY
                 description: Details about fare for the ride
@@ -3400,7 +3454,7 @@ x-tags:
                       Describes, the valid recharge amounts must be multiples of
                       this value.
                     reference: <PR/Issue/Discussion Links md format text>
-          fulfillments: &ref_10
+          fulfillments: &ref_11
             tags:
               - code: ROUTE_INFO
                 description: Describes the information about the route
@@ -3436,7 +3490,7 @@ x-tags:
                     description: Describes the parent id for fulfillments
                     reference: <PR/Issue/Discussion Links md format text>
           tags:
-            - &ref_12
+            - &ref_13
               code: ADDITIONAL_APIS
               description: Describes the schdedule information.
               reference: <PR/Issue/Discussion Links md format text>
@@ -3464,7 +3518,7 @@ x-tags:
               - code: MAX_PAGE_NUMBER
                 description: Describes the maximum number of pages.
                 reference: <PR/Issue/Discussion Links md format text>
-          - &ref_15
+          - &ref_16
             code: BPP_TERMS
             description: Describes the BPP Terms
             reference: <PR/Issue/Discussion Links md format text>
@@ -3511,13 +3565,13 @@ x-tags:
   select:
     message:
       order:
-        fulfillments: *ref_10
+        fulfillments: *ref_11
   on_select:
     message:
       order:
-        fulfillments: *ref_10
-        items: *ref_11
-        quote: &ref_14
+        fulfillments: *ref_11
+        items: *ref_12
+        quote: &ref_15
           breakup:
             item:
               tags:
@@ -3539,42 +3593,42 @@ x-tags:
                       description: Describes the surcharge
                       reference: <PR/Issue/Discussion Links md format text>
         tags:
-          - *ref_12
+          - *ref_13
   init:
     message:
       order:
         tags:
+          - *ref_14
           - *ref_13
-          - *ref_12
   on_init:
     message:
       order:
-        fulfillments: *ref_10
-        items: *ref_11
-        quote: *ref_14
+        fulfillments: *ref_11
+        items: *ref_12
+        quote: *ref_15
         tags:
-          - *ref_15
-          - *ref_12
+          - *ref_16
+          - *ref_13
   confirm:
     message:
       order:
         tags:
+          - *ref_14
+          - *ref_16
           - *ref_13
-          - *ref_15
-          - *ref_12
-  on_confirm: &ref_16
+  on_confirm: &ref_17
     message:
       order:
-        fulfillments: *ref_10
-        items: *ref_11
-        quote: *ref_14
+        fulfillments: *ref_11
+        items: *ref_12
+        quote: *ref_15
         tags:
+          - *ref_14
+          - *ref_16
           - *ref_13
-          - *ref_15
-          - *ref_12
-  on_status: *ref_16
-  on_cancel: *ref_16
-  on_update: *ref_16
+  on_status: *ref_17
+  on_cancel: *ref_17
+  on_update: *ref_17
 x-flows:
   - summary: IntraCity - Search Pagination Flow(Code Based)
     details:
@@ -3614,7 +3668,7 @@ x-flows:
         reference: if any
         example:
           summary: Search for intra city bus service, with city and type of vehicle
-          value: &ref_46
+          value: &ref_47
             context:
               location:
                 country:
@@ -3913,7 +3967,7 @@ x-flows:
           Return a bus catalog of all intracity bus services from the given
           point(code)
         api: on_search
-        details: &ref_17
+        details: &ref_18
           - description: >-
               Provider platform sends the catalog of all the service that can be
               used for transit using bus service from a given point(code)
@@ -3932,7 +3986,7 @@ x-flows:
         reference: if any
         example:
           summary: Return a public transit catalog of all routes in serverd
-          value: &ref_38
+          value: &ref_39
             context:
               location:
                 country:
@@ -4327,11 +4381,11 @@ x-flows:
           Return a bus catalog of all intracity bus services from the given
           point(code)
         api: on_search
-        details: *ref_17
+        details: *ref_18
         reference: if any
         example:
           summary: Return a public transit catalog of all routes in serverd
-          value: &ref_39
+          value: &ref_40
             context:
               location:
                 country:
@@ -4726,11 +4780,11 @@ x-flows:
           Return a bus catalog of all intracity bus services from the given
           point(code)
         api: on_search
-        details: *ref_17
+        details: *ref_18
         reference: if any
         example:
           summary: Return a public transit catalog of all routes in serverd
-          value: &ref_40
+          value: &ref_41
             context:
               location:
                 country:
@@ -5198,7 +5252,7 @@ x-flows:
         reference: if any
         example:
           summary: Search for intra city bus service, with city and type of vehicle
-          value: &ref_47
+          value: &ref_48
             context:
               location:
                 country:
@@ -5267,7 +5321,7 @@ x-flows:
         reference: if any
         example:
           summary: Return a public transit catalog of fare products
-          value: &ref_41
+          value: &ref_42
             context:
               location:
                 country:
@@ -5650,7 +5704,7 @@ x-flows:
           summary: >-
             Get a quote for a fare product selected from a intra city bus
             service catalog
-          value: &ref_48
+          value: &ref_49
             context:
               location:
                 country:
@@ -5701,7 +5755,7 @@ x-flows:
         reference: if any
         example:
           summary: Return a quote offered by a public transit service provider
-          value: &ref_42
+          value: &ref_43
             context:
               location:
                 country:
@@ -5926,7 +5980,7 @@ x-flows:
         reference: if any
         example:
           summary: Initialize the order by providing billing details
-          value: &ref_30
+          value: &ref_31
             context:
               location:
                 country:
@@ -6016,7 +6070,7 @@ x-flows:
           summary: >-
             Return draft order for transit ticket with settlement via payment
             link
-          value: &ref_36
+          value: &ref_37
             context:
               location:
                 country:
@@ -6293,7 +6347,7 @@ x-flows:
         reference: if any
         example:
           summary: Confirm ticket booking
-          value: &ref_22
+          value: &ref_23
             context:
               location:
                 country:
@@ -6434,7 +6488,7 @@ x-flows:
         reference: if any
         example:
           summary: Return confirmed ticket order with payment confirmation
-          value: &ref_20
+          value: &ref_21
             context:
               location:
                 country:
@@ -6763,7 +6817,7 @@ x-flows:
         reference: if any
         example:
           summary: Update customer details for inter-city bus service
-          value: &ref_50
+          value: &ref_51
             context:
               location:
                 country:
@@ -6796,7 +6850,7 @@ x-flows:
         reference: if any
         example:
           summary: Return confirmed ticket order with payment confirmation
-          value: &ref_44
+          value: &ref_45
             context:
               location:
                 country:
@@ -7723,7 +7777,7 @@ x-flows:
         reference: if any
         example:
           summary: Confirm ticket booking
-          value: &ref_18
+          value: &ref_19
             context:
               location:
                 country:
@@ -7845,7 +7899,7 @@ x-flows:
         reference: if any
         example:
           summary: Return confirmed ticket order with payment confirmation
-          value: &ref_19
+          value: &ref_20
             context:
               location:
                 country:
@@ -8382,7 +8436,7 @@ x-flows:
         reference: if any
         example:
           summary: Confirm ticket booking
-          value: *ref_18
+          value: *ref_19
       - summary: Provider platform confirms the order
         api: on_confirm
         details:
@@ -8402,7 +8456,7 @@ x-flows:
         reference: if any
         example:
           summary: Return confirmed ticket order with payment confirmation
-          value: *ref_19
+          value: *ref_20
   - summary: IntraCity - Purchase Journey(Agent Based)
     details:
       - description: >-
@@ -9435,7 +9489,7 @@ x-flows:
           summary: >-
             Get a quote for a fare product selected from a intra city bus
             service catalog
-          value: &ref_49
+          value: &ref_50
             context:
               location:
                 country:
@@ -9492,7 +9546,7 @@ x-flows:
         reference: if any
         example:
           summary: Return a quote offered by a public transit service provider
-          value: &ref_43
+          value: &ref_44
             context:
               location:
                 country:
@@ -9641,7 +9695,7 @@ x-flows:
         reference: if any
         example:
           summary: Initialize the order by providing billing details
-          value: &ref_31
+          value: &ref_32
             context:
               location:
                 country:
@@ -9735,7 +9789,7 @@ x-flows:
           summary: >-
             Return draft order for transit ticket with settlement via payment
             link
-          value: &ref_37
+          value: &ref_38
             context:
               location:
                 country:
@@ -9943,7 +9997,7 @@ x-flows:
         reference: if any
         example:
           summary: Confirm ticket booking
-          value: &ref_29
+          value: &ref_30
             context:
               location:
                 country:
@@ -10088,7 +10142,7 @@ x-flows:
         reference: if any
         example:
           summary: Return confirmed ticket order with payment confirmation
-          value: &ref_34
+          value: &ref_35
             context:
               location:
                 country:
@@ -10362,7 +10416,7 @@ x-flows:
         reference: if any
         example:
           summary: Return confirmed ticket order with payment confirmation
-          value: *ref_20
+          value: *ref_21
       - summary: Buyer app cancels the request for ticket
         api: cancel
         details:
@@ -10382,7 +10436,7 @@ x-flows:
         reference: if any
         example:
           summary: Cancel a ticket booking before the cancellation period
-          value: &ref_27
+          value: &ref_28
             context:
               location:
                 country:
@@ -10402,7 +10456,7 @@ x-flows:
               ttl: PT30S
             message:
               order_id: O1
-              cancellation_reason_id: '7'
+              cancellation_reason_id: '001'
               descriptor:
                 name: Ride Cancellation
                 code: SOFT_CANCEL
@@ -10427,7 +10481,7 @@ x-flows:
         reference: if any
         example:
           summary: Return cancelled ticket order with cancellation charges
-          value: &ref_32
+          value: &ref_33
             context:
               location:
                 country:
@@ -10671,7 +10725,7 @@ x-flows:
                   cancelled_by: CONSUMER
                   reason:
                     descriptor:
-                      code: '7'
+                      code: '001'
                 tags:
                   - descriptor:
                       code: BAP_TERMS
@@ -10769,7 +10823,7 @@ x-flows:
         reference: if any
         example:
           summary: Cancel a ticket booking before the cancellation period
-          value: &ref_28
+          value: &ref_29
             context:
               location:
                 country:
@@ -10789,7 +10843,7 @@ x-flows:
               ttl: PT30S
             message:
               order_id: O1
-              cancellation_reason_id: '7'
+              cancellation_reason_id: '001'
               descriptor:
                 name: Ride Cancellation
                 code: CONFIRM_CANCEL
@@ -10812,7 +10866,7 @@ x-flows:
         reference: if any
         example:
           summary: Return cancelled ticket order with cancellation charges
-          value: &ref_33
+          value: &ref_34
             context:
               location:
                 country:
@@ -11056,7 +11110,7 @@ x-flows:
                   cancelled_by: CONSUMER
                   reason:
                     descriptor:
-                      code: '7'
+                      code: '001'
                       short_desc: Cancelled by the consumer
                 tags:
                   - descriptor:
@@ -11172,7 +11226,7 @@ x-flows:
         reference: if any
         example:
           summary: Confirm ticket booking
-          value: &ref_21
+          value: &ref_22
             context:
               location:
                 country:
@@ -11313,7 +11367,7 @@ x-flows:
         reference: if any
         example:
           summary: Return confirmed ticket order with payment confirmation
-          value: &ref_35
+          value: &ref_36
             context:
               location:
                 country:
@@ -11641,7 +11695,7 @@ x-flows:
         reference: if any
         example:
           summary: Update vehicle details for intra-city bus service
-          value: &ref_51
+          value: &ref_52
             context:
               location:
                 country:
@@ -11687,7 +11741,7 @@ x-flows:
         reference: if any
         example:
           summary: Return confirmed ticket order with payment confirmation
-          value: &ref_45
+          value: &ref_46
             context:
               location:
                 country:
@@ -12548,7 +12602,7 @@ x-flows:
         reference: if any
         example:
           summary: Confirm ticket booking
-          value: *ref_21
+          value: *ref_22
       - summary: Provider confirms the request
         api: on_confirm
         details:
@@ -13343,7 +13397,7 @@ x-flows:
         reference: if any
         example:
           summary: Confirm ticket booking
-          value: *ref_22
+          value: *ref_23
       - summary: Provider platform confirms the order
         api: on_confirm
         details:
@@ -13365,7 +13419,7 @@ x-flows:
         reference: if any
         example:
           summary: Return confirmed ticket order with payment confirmation
-          value: *ref_20
+          value: *ref_21
       - summary: Provider platform sends the unsolicited on_update call.
         api: on_update
         details:
@@ -13755,7 +13809,7 @@ x-flows:
                 Buyer Platform (BAP)-->>Seller Platform (BPP): ACK   
         reference: if any
         example:
-          value: *ref_20
+          value: *ref_21
       - summary: Buyer app request for latest order status
         api: status
         details:
@@ -14937,7 +14991,7 @@ x-flows:
         reference: if any
         example:
           summary: Return confirmed ticket order with payment confirmation
-          value: &ref_23
+          value: &ref_24
             context:
               location:
                 country:
@@ -15421,7 +15475,7 @@ x-flows:
         reference: if any
         example:
           summary: Cancel a transit ticket booking before the cancellation period
-          value: &ref_52
+          value: &ref_53
             context:
               location:
                 country:
@@ -15441,7 +15495,7 @@ x-flows:
               ttl: PT30S
             message:
               order_id: 077b248f
-              cancellation_reason_id: '7'
+              cancellation_reason_id: '001'
               descriptor:
                 name: Ride Cancellation
                 code: SOFT_CANCEL
@@ -15466,7 +15520,7 @@ x-flows:
         reference: if any
         example:
           summary: Return cancelled ticket order with cancellation charges
-          value: &ref_55
+          value: &ref_56
             context:
               location:
                 country:
@@ -15766,7 +15820,7 @@ x-flows:
                   time: '2021-03-23T10:00:00.065Z'
                   reason:
                     descriptor:
-                      code: '7'
+                      code: '001'
                 cancellation_terms:
                   - external_ref:
                       mimetype: text/html
@@ -15932,7 +15986,7 @@ x-flows:
         reference: if any
         example:
           summary: Initiates cancelling a ride with confirm cancel status
-          value: &ref_53
+          value: &ref_54
             context:
               action: cancel
               bap_id: https://api.beckn.juspay.in/pilot/bap/cab/v1
@@ -15953,7 +16007,7 @@ x-flows:
                   code: std:080
               ttl: PT30S
             message:
-              cancellation_reason_id: '7'
+              cancellation_reason_id: '001'
               descriptor:
                 name: Ride Cancellation
                 code: CONFIRM_CANCEL
@@ -15977,7 +16031,7 @@ x-flows:
         reference: if any
         example:
           summary: Return cancelled ticket order with cancellation charges
-          value: &ref_56
+          value: &ref_57
             context:
               location:
                 country:
@@ -16274,7 +16328,7 @@ x-flows:
                   time: '2021-03-23T10:00:00.065Z'
                   reason:
                     descriptor:
-                      code: '7'
+                      code: '001'
                 cancellation_terms:
                   - external_ref:
                       mimetype: text/html
@@ -16508,7 +16562,7 @@ x-flows:
         reference: if any
         example:
           summary: Search for public  transit for city and type of vehicle
-          value: &ref_60
+          value: &ref_61
             context:
               location:
                 country:
@@ -17533,7 +17587,7 @@ x-flows:
         reference: if any
         example:
           summary: Search for public  transit via station code and vehicle type
-          value: &ref_61
+          value: &ref_62
             context:
               location:
                 country:
@@ -17603,7 +17657,7 @@ x-flows:
           summary: >-
             Return a metro catalog of fare products based on station code or gps
             based search
-          value: &ref_58
+          value: &ref_59
             context:
               location:
                 country:
@@ -17967,7 +18021,7 @@ x-flows:
           summary: >-
             Get a quote for a fare product selected from a public transit
             catalog
-          value: &ref_62
+          value: &ref_63
             context:
               location:
                 country:
@@ -18014,7 +18068,7 @@ x-flows:
         reference: if any
         example:
           summary: Return a quote offered by a public transit service provider
-          value: &ref_59
+          value: &ref_60
             context:
               location:
                 country:
@@ -18381,7 +18435,7 @@ x-flows:
         reference: if any
         example:
           summary: Initialize the order by providing billing details
-          value: &ref_54
+          value: &ref_55
             context:
               location:
                 country:
@@ -18463,7 +18517,7 @@ x-flows:
         reference: if any
         example:
           summary: Return draft order for transit ticket with settlement details
-          value: &ref_57
+          value: &ref_58
             context:
               location:
                 country:
@@ -18874,7 +18928,7 @@ x-flows:
         reference: if any
         example:
           summary: Confirm ticket booking
-          value: &ref_26
+          value: &ref_27
             context:
               location:
                 country:
@@ -19002,7 +19056,7 @@ x-flows:
         reference: if any
         example:
           summary: Return confirmed ticket order with payment confirmation
-          value: *ref_23
+          value: *ref_24
       - summary: Provider platform provides latest order status with CHECKED_IN state
         api: on_status
         details:
@@ -21534,7 +21588,7 @@ x-flows:
         reference: if any
         api: on_confirm
         example:
-          value: *ref_23
+          value: *ref_24
         details:
           - description: >-
               Provider confirms the  request and provides the details on
@@ -21551,7 +21605,7 @@ x-flows:
         reference: if any
         api: cancel
         example:
-          value: &ref_24
+          value: &ref_25
             context:
               location:
                 country:
@@ -21571,7 +21625,7 @@ x-flows:
               ttl: PT30S
             message:
               order_id: 077b248f
-              cancellation_reason_id: '0'
+              cancellation_reason_id: '001'
               descriptor:
                 name: Ride Cancellation
                 code: CONFIRM_CANCEL
@@ -21593,7 +21647,7 @@ x-flows:
         reference: if any
         api: on_cancel
         example:
-          value: &ref_25
+          value: &ref_26
             context:
               location:
                 country:
@@ -22061,7 +22115,7 @@ x-flows:
                   time: '2021-03-23T10:00:00.065Z'
                   reason:
                     descriptor:
-                      code: '0'
+                      code: '001'
                 created_at: '2021-03-23T10:00:40.065Z'
                 updated_at: '2021-03-23T10:05:48.061Z'
         details:
@@ -22552,7 +22606,7 @@ x-flows:
                   cancelled_by: CONSUMER
                   reason:
                     descriptor:
-                      code: '0'
+                      code: '001'
                       short_desc: Cancelled by the provider
                   additional_description:
                     short_desc: >-
@@ -22597,7 +22651,7 @@ x-flows:
         reference: if any
         api: on_confirm
         example:
-          value: *ref_23
+          value: *ref_24
         details:
           - description: >-
               Provider confirms the  request and provides the details on
@@ -22614,7 +22668,7 @@ x-flows:
         reference: if any
         api: cancel
         example:
-          value: *ref_24
+          value: *ref_25
         details:
           - description: Buyer app give the confirmation to cancel the ticket.
             mermaid: |-
@@ -22633,7 +22687,7 @@ x-flows:
         reference: if any
         api: on_cancel
         example:
-          value: *ref_25
+          value: *ref_26
         details:
           - description: >-
               Provider accepts the terms of order and provides with latest order
@@ -22655,7 +22709,7 @@ x-flows:
         reference: if any
         api: on_update
         example:
-          value: &ref_63
+          value: &ref_64
             context:
               location:
                 country:
@@ -23142,7 +23196,7 @@ x-flows:
                   cancelled_by: CONSUMER
                   reason:
                     descriptor:
-                      code: '0'
+                      code: '001'
                       short_desc: Cancelled by the provider
                 created_at: '2021-03-23T10:00:40.065Z'
                 updated_at: '2021-03-23T10:05:49.061Z'
@@ -23206,7 +23260,7 @@ x-flows:
                 Buyer Platform (BAP)-->>Seller Platform (BPP): ACK   
         reference: if any
         example:
-          value: *ref_23
+          value: *ref_24
       - summary: Buyer app request for latest order status
         api: status
         details:
@@ -24893,7 +24947,7 @@ x-flows:
                 Buyer Platform (BAP)-->>Seller Platform (BPP): ACK 
         reference: if any
         example:
-          value: *ref_26
+          value: *ref_27
       - summary: Provider platform confirms the order
         api: on_confirm
         details:
@@ -24915,7 +24969,7 @@ x-flows:
                 Buyer Platform (BAP)-->>Seller Platform (BPP): ACK
         reference: if any
         example:
-          value: *ref_23
+          value: *ref_24
       - summary: Provider platform cancel the order
         api: on_cancel
         details:
@@ -25335,7 +25389,7 @@ x-flows:
                   cancelled_by: PROVIDER
                   reason:
                     descriptor:
-                      code: '007'
+                      code: '009'
                 tags:
                   - descriptor:
                       code: BAP_TERMS
@@ -25466,7 +25520,7 @@ x-flows:
                 Buyer Platform (BAP)-->>Seller Platform (BPP): ACK    
         reference: if any
         example:
-          value: *ref_23
+          value: *ref_24
       - summary: Buyer app request for ticket cancellation with soft cancel request
         api: update
         details:
@@ -26570,7 +26624,7 @@ x-flows:
                 Buyer Platform (BAP)-->>Seller Platform (BPP): ACK  
         reference: if any
         example:
-          value: *ref_23
+          value: *ref_24
       - summary: Buyer app request for end stop with soft update (optional)
         api: update
         details:
@@ -28232,7 +28286,7 @@ x-flows:
                 Buyer Platform (BAP)-->>Seller Platforms (BPP): ACK 
         reference: if any
         example:
-          value: &ref_64
+          value: &ref_65
             context:
               action: select
               bap_id: api.example-bap.com
@@ -28276,7 +28330,7 @@ x-flows:
                 end 
         reference: if any
         example:
-          value: &ref_69
+          value: &ref_70
             context:
               action: on_select
               bap_id: api.example-bap.com
@@ -28392,7 +28446,7 @@ x-flows:
                 Buyer Platform (BAP)-->>Seller Platforms (BPP): ACK 
         reference: if any
         example:
-          value: &ref_65
+          value: &ref_66
             context:
               action: init
               bap_id: api.example-bap.com
@@ -28473,7 +28527,7 @@ x-flows:
                 end
         reference: if any
         example:
-          value: &ref_70
+          value: &ref_71
             context:
               action: on_init
               bap_id: api.example-bap.com
@@ -28637,7 +28691,7 @@ x-flows:
                 Buyer Platform (BAP)-->>Seller Platforms (BPP): ACK 
         reference: if any
         example:
-          value: &ref_67
+          value: &ref_68
             context:
               action: confirm
               bap_id: api.example-bap.com
@@ -28756,7 +28810,7 @@ x-flows:
                 end
         reference: if any
         example:
-          value: &ref_72
+          value: &ref_73
             context:
               action: on_confirm
               bap_id: api.example-bap.com
@@ -29013,7 +29067,7 @@ x-flows:
                 Buyer Platform (BAP)-->>Seller Platforms (BPP): ACK 
         reference: if any
         example:
-          value: &ref_66
+          value: &ref_67
             context:
               action: init
               bap_id: api.example-bap.com
@@ -29099,7 +29153,7 @@ x-flows:
                 end
         reference: if any
         example:
-          value: &ref_71
+          value: &ref_72
             context:
               action: on_init
               bap_id: api.example-bap.com
@@ -29277,7 +29331,7 @@ x-flows:
                 Buyer Platform (BAP)-->>Seller Platforms (BPP): ACK 
         reference: if any
         example:
-          value: &ref_68
+          value: &ref_69
             context:
               action: confirm
               bap_id: api.example-bap.com
@@ -29399,7 +29453,7 @@ x-flows:
                 end
         reference: if any
         example:
-          value: &ref_73
+          value: &ref_74
             context:
               action: on_confirm
               bap_id: api.example-bap.com
@@ -29605,9 +29659,9 @@ x-examples:
       cancel:
         examples:
           - summary: Cancel_a_ticket_booking_before_the_cancellation_period_11
-            value: *ref_27
-          - summary: Cancel_a_ticket_booking_before_the_cancellation_period_12
             value: *ref_28
+          - summary: Cancel_a_ticket_booking_before_the_cancellation_period_12
+            value: *ref_29
           - summary: Cancel_a_ticket_booking_before_the_cancellation_period_13
             value:
               context:
@@ -29685,21 +29739,21 @@ x-examples:
       confirm:
         examples:
           - summary: Confirm_ticket_booking_10
-            value: *ref_29
+            value: *ref_30
           - summary: Confirm_ticket_booking_9
-            value: *ref_22
+            value: *ref_23
       init:
         examples:
           - summary: Initialize_the_order_by_providing_billing_details_7
-            value: *ref_30
-          - summary: Initialize_the_order_by_providing_billing_details_8
             value: *ref_31
+          - summary: Initialize_the_order_by_providing_billing_details_8
+            value: *ref_32
       on_cancel:
         examples:
           - summary: Return_cancelled_ticket_order_with_cancellation_charges_33
-            value: *ref_32
-          - summary: Return_cancelled_ticket_order_with_cancellation_charges_34
             value: *ref_33
+          - summary: Return_cancelled_ticket_order_with_cancellation_charges_34
+            value: *ref_34
           - summary: Return_cancelled_ticket_order_with_cancellation_charges_35
             value:
               context:
@@ -30013,25 +30067,25 @@ x-examples:
       on_confirm:
         examples:
           - summary: Return_confirmed_ticket_order_with_payment_confirmation_30
-            value: *ref_20
+            value: *ref_21
           - summary: Return_confirmed_ticket_order_with_payment_confirmation_31
-            value: *ref_34
-          - summary: Return_confirmed_ticket_order_with_payment_confirmation_32
             value: *ref_35
+          - summary: Return_confirmed_ticket_order_with_payment_confirmation_32
+            value: *ref_36
       on_init:
         examples:
           - summary: >-
               Return_draft_order_for_transit_ticket_with_settlement_via_payment_link_28
-            value: *ref_36
+            value: *ref_37
           - summary: >-
               Return_draft_order_for_transit_ticket_with_settlement_via_payment_link_29
-            value: *ref_37
+            value: *ref_38
       on_search:
         examples:
           - summary: Return_a_public_transit_catalog_of_all_routes_in_serverd_21
-            value: *ref_38
-          - summary: Return_a_public_transit_catalog_of_all_routes_in_serverd_22
             value: *ref_39
+          - summary: Return_a_public_transit_catalog_of_all_routes_in_serverd_22
+            value: *ref_40
           - summary: Return_a_public_transit_catalog_of_all_routes_in_serverd_23
             value:
               context:
@@ -30787,9 +30841,9 @@ x-examples:
                             code: STATIC_TERMS
                           value: https://api.example-bpp.com/booking/terms
           - summary: Return_a_public_transit_catalog_of_all_routes_in_serverd_25
-            value: *ref_40
-          - summary: Return_a_public_transit_catalog_of_fare_products_19
             value: *ref_41
+          - summary: Return_a_public_transit_catalog_of_fare_products_19
+            value: *ref_42
           - summary: Return_a_public_transit_catalog_of_fare_products_20
             value:
               context:
@@ -31158,9 +31212,9 @@ x-examples:
       on_select:
         examples:
           - summary: Return_a_quote_offered_by_a_public_transit_service_provider_26
-            value: *ref_42
-          - summary: Return_a_quote_offered_by_a_public_transit_service_provider_27
             value: *ref_43
+          - summary: Return_a_quote_offered_by_a_public_transit_service_provider_27
+            value: *ref_44
       on_status:
         examples:
           - summary: Provider_platform_provides_latest_order_status_36
@@ -32113,15 +32167,15 @@ x-examples:
                   created_at: '2021-03-23T10:00:40.065Z'
                   updated_at: '2021-03-23T11:01:41.065Z'
           - summary: Return_confirmed_ticket_order_with_payment_confirmation_37
-            value: *ref_44
-          - summary: Return_confirmed_ticket_order_with_payment_confirmation_38
             value: *ref_45
+          - summary: Return_confirmed_ticket_order_with_payment_confirmation_38
+            value: *ref_46
       search:
         examples:
           - summary: Search_for_intra_city_bus_service,_with_city_and_type_of_vehicle_2
-            value: *ref_46
-          - summary: Search_for_intra_city_bus_service,_with_city_and_type_of_vehicle_3
             value: *ref_47
+          - summary: Search_for_intra_city_bus_service,_with_city_and_type_of_vehicle_3
+            value: *ref_48
           - summary: Search_for_intra_city_bus_service,_with_city_and_type_of_vehicle_4
             value:
               context:
@@ -32212,10 +32266,10 @@ x-examples:
         examples:
           - summary: >-
               Get_a_quote_for_a_fare_product_selected_from_a_intra_city_bus_service_catalog_5
-            value: *ref_48
+            value: *ref_49
           - summary: >-
               Get_a_quote_for_a_fare_product_selected_from_a_intra_city_bus_service_catalog_6
-            value: *ref_49
+            value: *ref_50
       status:
         examples:
           - summary: Get_latest_status_of_a_transit_ticket_booking_16
@@ -32242,9 +32296,9 @@ x-examples:
       update:
         examples:
           - summary: Update_customer_details_for_inter-city_bus_service_17
-            value: *ref_50
-          - summary: Update_vehicle_details_for_intra-city_bus_service_18
             value: *ref_51
+          - summary: Update_vehicle_details_for_intra-city_bus_service_18
+            value: *ref_52
   metro:
     summary: Metro Use Case Specification
     description: >-
@@ -32265,37 +32319,37 @@ x-examples:
       cancel:
         examples:
           - summary: Cancel_a_transit_ticket_booking_before_the_cancellation_period_47
-            value: *ref_52
-          - summary: Initiates_cancelling_a_ride_with_confirm_cancel_status_48
             value: *ref_53
+          - summary: Initiates_cancelling_a_ride_with_confirm_cancel_status_48
+            value: *ref_54
           - summary: request_cancel
             description: TBD
-            value: *ref_24
+            value: *ref_25
       confirm:
         examples:
           - summary: Confirm_ticket_booking_46
-            value: *ref_26
+            value: *ref_27
       init:
         examples:
           - summary: Initialize_the_order_by_providing_billing_details_45
-            value: *ref_54
+            value: *ref_55
       on_cancel:
         examples:
           - summary: Return_cancelled_ticket_order_with_cancellation_charges_57
-            value: *ref_55
-          - summary: Return_cancelled_ticket_order_with_cancellation_charges_58
             value: *ref_56
+          - summary: Return_cancelled_ticket_order_with_cancellation_charges_58
+            value: *ref_57
           - summary: confirm_cancel_request
             description: TBD
-            value: *ref_25
+            value: *ref_26
       on_confirm:
         examples:
           - summary: Return_confirmed_ticket_order_with_payment_confirmation_56
-            value: *ref_23
+            value: *ref_24
       on_init:
         examples:
           - summary: Return_draft_order_for_transit_ticket_with_settlement_details_55
-            value: *ref_57
+            value: *ref_58
       on_search:
         examples:
           - summary: >-
@@ -32827,11 +32881,11 @@ x-examples:
                           value: https://api.example-bpp.com/booking/terms
           - summary: >-
               Return_a_metro_catalog_of_fare_products_based_on_station_code_or_gps_based_search_53
-            value: *ref_58
+            value: *ref_59
       on_select:
         examples:
           - summary: Return_a_quote_offered_by_a_public_transit_service_provider_54
-            value: *ref_59
+            value: *ref_60
       on_status:
         examples:
           - summary: Return_transit_ticket_order_with_status_-_Journey_Completed_59
@@ -33376,14 +33430,14 @@ x-examples:
                             code: DELAY_INTEREST
                           value: '2.5'
           - summary: Search_for_public__transit_for_city_and_type_of_vehicle_42
-            value: *ref_60
-          - summary: Search_for_public__transit_via_station_code_and_vehicle_type_43
             value: *ref_61
+          - summary: Search_for_public__transit_via_station_code_and_vehicle_type_43
+            value: *ref_62
       select:
         examples:
           - summary: >-
               Get_a_quote_for_a_fare_product_selected_from_a_public_transit_catalog_44
-            value: *ref_62
+            value: *ref_63
       status:
         examples:
           - summary: Get_latest_status_of_a_transit_ticket_booking_49
@@ -33934,7 +33988,7 @@ x-examples:
                   updated_at: '2021-03-23T10:05:49.061Z'
           - summary: accep_cancel_request
             description: TBD
-            value: *ref_63
+            value: *ref_64
   metro-wallet:
     summary: Metro wallet use-case
     description: Metro wallet use-case
@@ -33987,7 +34041,7 @@ x-examples:
                           value: P30D
       select:
         examples:
-          - value: *ref_64
+          - value: *ref_65
           - value:
               context:
                 action: select
@@ -34024,12 +34078,12 @@ x-examples:
                               type: CARD_IDENTIFIER
       init:
         examples:
-          - value: *ref_65
           - value: *ref_66
+          - value: *ref_67
       confirm:
         examples:
-          - value: *ref_67
           - value: *ref_68
+          - value: *ref_69
           - value:
               context:
                 action: confirm
@@ -34244,7 +34298,7 @@ x-examples:
                           value: 2.5 %
       on_select:
         examples:
-          - value: *ref_69
+          - value: *ref_70
           - value:
               context:
                 action: on_select
@@ -34351,12 +34405,12 @@ x-examples:
                           value: '-10'
       on_init:
         examples:
-          - value: *ref_70
           - value: *ref_71
+          - value: *ref_72
       on_confirm:
         examples:
-          - value: *ref_72
           - value: *ref_73
+          - value: *ref_74
           - value:
               context:
                 action: on_confirm
@@ -48870,7 +48924,7 @@ x-tlc:
         Terms and the ONDC Network Policy or the Static Terms and the Network
         Participant Agreement, the terms of the ONDC Network Policy or the
         Network Participant Agreement (as the case may be) will prevail.
-x-featureui: &ref_74
+x-featureui: &ref_75
   filenames:
     - log-verification.md
     - order_confirmation.md
@@ -48878,7 +48932,7 @@ x-sandboxui:
   dropdown:
     - environment-name: staging
       link: https://mobility-staging.ondc.org
-x-testcasesui: *ref_74
+x-testcasesui: *ref_75
 x-changeLog:
   filenames:
     - TRV11_2.1.0_141125
