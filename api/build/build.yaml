@@ -1274,6 +1274,12 @@ components:
           description: URL of the credential
           type: string
           format: uri
+        issue_date:
+          type: string
+        expiry_date:
+          type: string
+        status:
+          type: string
     Customer:
       description: Describes a customer buying/availing a product or a service
       type: object
@@ -1537,6 +1543,9 @@ components:
           type: string
         height:
           description: Height of the image in pixels
+          type: string
+        name:
+          description: Describes the name for the images filed
           type: string
     Intent:
       description: >-
@@ -1851,6 +1860,11 @@ components:
               convenience_eligible:
                 description: Indicates if convenience fee is eligible
                 type: boolean
+              discount_allowed:
+                type: boolean
+        net_rate_allowed:
+          type: boolean
+          description: Indicates whether the net rate is allowed by the seller.
     Location:
       description: The physical location of something
       type: object
@@ -2382,6 +2396,23 @@ components:
           type: array
           items:
             $ref: '#/components/schemas/CancellationTerm'
+        supplier:
+          description: Describes the ONDC supplier Id.
+          type: object
+          additionalProperties: false
+          properties:
+            id:
+              type: string
+              description: Id of the supplier
+            ownership_type:
+              type: string
+              enum:
+                - GOVERNMENT
+                - PRIVATE
+        creds:
+          type: array
+          items:
+            $ref: '#/components/schemas/Credential'
     Quotation:
       description: >-
         Describes a quote. It is the estimated price of products or services
@@ -3104,6 +3135,14 @@ x-enum:
       catalog:
         providers:
           categories: *ref_2
+          supplier:
+            ownership_type:
+              - code: GOVERNMENT
+                description: Describes the supplier as a government owned entity
+                reference: <PR/Issue/Discussion Links md format text>
+              - code: PRIVATE
+                description: Describes the supplier as a privately owned entity
+                reference: <PR/Issue/Discussion Links md format text>
           items: &ref_5
             descriptor:
               code:
@@ -3494,6 +3533,9 @@ x-tags:
               - code: MAX_PAGE_NUMBER
                 description: Describes the max page number
                 reference: <PR/Issue/Discussion Links md format text>
+              - code: AUTO
+                description: Describes the pagiation mode.
+                reference: <PR/Issue/Discussion Links md format text>
           - code: INCREMENTAL_PULL
             description: Describes the incremental pull for search
             reference: <PR/Issue/Discussion Links md format text>
@@ -3562,7 +3604,9 @@ x-tags:
   on_status: *ref_17
   on_cancel: *ref_17
 x-flows:
-  - summary: Unreserved Entry Pass - Seller App Pagination Flow (Culture-Heritage)
+  - summary: >-
+      Unreserved Entry Pass - Seller App Pagination Flow (Culture-Heritage, Auto
+      Enabled)
     details:
       - description: >-
           The illustrative flow to perform a transaction to create an ecosystem
@@ -3582,7 +3626,11 @@ x-flows:
       - summary: Search for the Unreserved Entry Pass
         api: search
         details:
-          - description: Users searches over the network to avail the Unreserved Entry Pass
+          - description: >-
+              Users searches over the network to avail the Unreserved Entry
+              Pass. In pagination, when `auto` is set to `true`, the seller
+              automatically sends unsolicited `on_search` calls for subsequent
+              pages, based on the maximum page number configured.
             mermaid: |-
               sequenceDiagram
                 rect rgb(191, 223, 255)
@@ -3634,6 +3682,14 @@ x-flows:
                 payment:
                   collected_by: BAP
                 tags:
+                  - descriptor:
+                      code: PAGINATION
+                      name: Pagination
+                    display: false
+                    list:
+                      - descriptor:
+                          code: AUTO
+                        value: 'true'
                   - descriptor:
                       code: BAP_TERMS
                       name: BAP Terms of Engagement
@@ -3702,6 +3758,10 @@ x-flows:
                       size_type: xs
                 providers:
                   - id: P1
+                    supplier:
+                      id: S1
+                      ownership_type: GOVERNMENT
+                    rating: 4.5 | 5000
                     descriptor:
                       name: India tourism
                       short_desc: Online Ticket Booking Service
@@ -3738,6 +3798,11 @@ x-flows:
                           code: OTHERS
                         parent_category_id: C1
                         id: C8
+                    creds:
+                      - type: Ministry Of Tourism
+                        issue_date: '2026-03-20T05:28:04.300Z'
+                        expiry_date: '2026-10-20T05:28:04.300Z'
+                        status: VERIFIED
                     time:
                       range:
                         start: '2024-06-14T05:30:00.000Z'
@@ -3762,7 +3827,7 @@ x-flows:
                             - url: >-
                                 https://api.unreserved-entry-pass.com/sites/images/location.png
                               size_type: md
-                        rating: '5'
+                        rating: 5 | 890
                         time:
                           - label: OPERATIONAL_HOURS
                             days: 1,2,3,4,5,6,7
@@ -3791,7 +3856,7 @@ x-flows:
                             - url: >-
                                 https://api.unreserved-entry-pass.com/sites/images/location.png
                               size_type: md
-                        rating: '4'
+                        rating: 4 | 900
                         time:
                           - label: OPERATIONAL_HOURS
                             days: '1'
@@ -3907,7 +3972,7 @@ x-flows:
         reference: if any
         example:
           summary: Return a catalog for unreserved entry pass
-          value: &ref_19
+          value: &ref_20
             context:
               location:
                 country:
@@ -3935,6 +4000,10 @@ x-flows:
                       size_type: xs
                 providers:
                   - id: P1
+                    supplier:
+                      id: S1
+                      ownership_type: GOVERNMENT
+                    rating: 4.5 | 5000
                     descriptor:
                       name: India tourism
                       short_desc: Online Ticket Booking Service
@@ -4005,7 +4074,7 @@ x-flows:
                             - url: >-
                                 https://api.unreserved-entry-pass.com/sites/images/location.png
                               size_type: md
-                        rating: '5'
+                        rating: 5 | 890
                         time:
                           - label: OPERATIONAL_HOURS
                             days: 1,2,3,4,5,6,7
@@ -4034,7 +4103,7 @@ x-flows:
                             - url: >-
                                 https://api.unreserved-entry-pass.com/sites/images/location.png
                               size_type: md
-                        rating: '4'
+                        rating: 4 | 900
                         time:
                           - label: OPERATIONAL_HOURS
                             days: '1'
@@ -4076,6 +4145,11 @@ x-flows:
                               holidays:
                                 - '2026-01-26T00:00:00.000Z'
                                 - '2026-08-15T00:00:00.000Z'
+                    creds:
+                      - type: Ministry Of Tourism
+                        issue_date: '2026-03-20T05:28:04.300Z'
+                        expiry_date: '2026-10-20T05:28:04.300Z'
+                        status: VERIFIED
                     items:
                       - id: I0
                         descriptor:
@@ -4328,6 +4402,12 @@ x-flows:
                             - url: >-
                                 https://api.unreserved-entry-pass.com/sites/default/files/event/logo/event_logo_2.png
                               size_type: xs
+                        rating: 4.5 | 5000
+                        creds:
+                          - type: Provided By KSTDC
+                            issue_date: '2026-03-20T05:28:04.300Z'
+                            expiry_date: '2026-10-20T05:28:04.300Z'
+                            status: VERIFIED
                         location_ids:
                           - L1
                         category_ids:
@@ -4397,6 +4477,12 @@ x-flows:
                                 https://api.unreserved-entry-pass.com/sites/default/files/event/logo/event_logo_2.png
                               size_type: xs
                         parent_item_id: I0_1
+                        rating: 4.5 | 5000
+                        creds:
+                          - type: Provided By KSTDC
+                            issue_date: '2026-03-20T05:28:04.300Z'
+                            expiry_date: '2026-10-20T05:28:04.300Z'
+                            status: VERIFIED
                         location_ids:
                           - L1
                         category_ids:
@@ -4483,6 +4569,12 @@ x-flows:
                                 https://api.unreserved-entry-pass.com/sites/default/files/event/logo/event_logo_2.png
                               size_type: xs
                         parent_item_id: I0_1
+                        rating: 4.5 | 5000
+                        creds:
+                          - type: Provided By KSTDC
+                            issue_date: '2026-03-20T05:28:04.300Z'
+                            expiry_date: '2026-10-20T05:28:04.300Z'
+                            status: VERIFIED
                         location_ids:
                           - L1
                         category_ids:
@@ -4700,6 +4792,7 @@ x-flows:
                               unit: INR
                         convenience_terms:
                           - convenience_eligible: true
+                            discount_allowed: true
                         time:
                           label: VALIDITY
                           duration: P2D
@@ -4788,6 +4881,7 @@ x-flows:
                               unit: INR
                         convenience_terms:
                           - convenience_eligible: true
+                            discount_allowed: true
                         time:
                           label: VALIDITY
                           duration: P2D
@@ -5000,7 +5094,7 @@ x-flows:
         reference: if any
         example:
           summary: Return a catalog for unreserved entry pass
-          value: &ref_20
+          value: &ref_19
             context:
               location:
                 country:
@@ -5028,6 +5122,10 @@ x-flows:
                       size_type: xs
                 providers:
                   - id: P1
+                    rating: 4.5 | 5000
+                    supplier:
+                      id: S1
+                      ownership_type: GOVERNMENT
                     descriptor:
                       name: India tourism
                       short_desc: Online Ticket Booking Service
@@ -5081,6 +5179,7 @@ x-flows:
                     locations:
                       - id: L1
                         gps: 28.524596, 77.185577
+                        rating: 5 | 890
                         city:
                           code: std:011
                         descriptor:
@@ -5098,7 +5197,6 @@ x-flows:
                             - url: >-
                                 https://api.unreserved-entry-pass.com/sites/images/location.png
                               size_type: md
-                        rating: '5'
                         time:
                           - label: OPERATIONAL_HOURS
                             days: 1,2,3,4,5,6,7
@@ -5127,7 +5225,7 @@ x-flows:
                             - url: >-
                                 https://api.unreserved-entry-pass.com/sites/images/location.png
                               size_type: md
-                        rating: '4'
+                        rating: 4 | 900
                         time:
                           - label: OPERATIONAL_HOURS
                             days: '1'
@@ -5169,6 +5267,11 @@ x-flows:
                               holidays:
                                 - '2026-01-26T00:00:00.000Z'
                                 - '2026-08-15T00:00:00.000Z'
+                    creds:
+                      - type: Ministry Of Tourism
+                        issue_date: '2026-03-20T05:28:04.300Z'
+                        expiry_date: '2026-10-20T05:28:04.300Z'
+                        status: VERIFIED
                     items:
                       - id: I0
                         descriptor:
@@ -5421,8 +5524,12 @@ x-flows:
                             - url: >-
                                 https://api.unreserved-entry-pass.com/sites/default/files/event/logo/event_logo_2.png
                               size_type: xs
+                        rating: 4.5 | 5000
                         creds:
                           - type: Provided By KSTDC
+                            issue_date: '2026-03-20T05:28:04.300Z'
+                            expiry_date: '2026-10-20T05:28:04.300Z'
+                            status: VERIFIED
                         location_ids:
                           - L1
                         category_ids:
@@ -5492,8 +5599,12 @@ x-flows:
                                 https://api.unreserved-entry-pass.com/sites/default/files/event/logo/event_logo_2.png
                               size_type: xs
                         parent_item_id: I0_1
+                        rating: 4.5 | 5000
                         creds:
                           - type: Provided By KSTDC
+                            issue_date: '2026-03-20T05:28:04.300Z'
+                            expiry_date: '2026-10-20T05:28:04.300Z'
+                            status: VERIFIED
                         location_ids:
                           - L1
                         category_ids:
@@ -5580,8 +5691,12 @@ x-flows:
                                 https://api.unreserved-entry-pass.com/sites/default/files/event/logo/event_logo_2.png
                               size_type: xs
                         parent_item_id: I0_1
+                        rating: 4.5 | 5000
                         creds:
                           - type: Provided By KSTDC
+                            issue_date: '2026-03-20T05:28:04.300Z'
+                            expiry_date: '2026-10-20T05:28:04.300Z'
+                            status: VERIFIED
                         location_ids:
                           - L1
                         category_ids:
@@ -5710,6 +5825,7 @@ x-flows:
                           - L1
                         category_ids:
                           - C2
+                        net_rate_allowed: true
                         time:
                           label: VALIDITY
                           duration: P2D
@@ -5778,6 +5894,7 @@ x-flows:
                         parent_item_id: I0_2
                         location_ids:
                           - L1
+                        net_rate_allowed: true
                         category_ids:
                           - C2
                         price:
@@ -5799,6 +5916,7 @@ x-flows:
                               unit: INR
                         convenience_terms:
                           - convenience_eligible: true
+                            discount_allowed: true
                         time:
                           label: VALIDITY
                           duration: P2D
@@ -5868,6 +5986,7 @@ x-flows:
                           - L1
                         category_ids:
                           - C2
+                        net_rate_allowed: true
                         price:
                           currency: INR
                           value: '150'
@@ -5887,6 +6006,7 @@ x-flows:
                               unit: INR
                         convenience_terms:
                           - convenience_eligible: true
+                            discount_allowed: true
                         time:
                           label: VALIDITY
                           duration: P2D
@@ -5944,6 +6064,7 @@ x-flows:
                     fulfillments:
                       - id: F1
                         type: VISIT
+                        rating: 4 | 900
                         stops:
                           - type: START
                             id: '1'
@@ -5994,6 +6115,7 @@ x-flows:
                           category: SITE
                       - id: F2
                         type: VISIT
+                        rating: 5 | 900
                         stops:
                           - type: START
                             id: '1'
@@ -6082,6 +6204,233 @@ x-flows:
                       - descriptor:
                           code: MAX_PAGE_NUMBER
                         value: '2'
+  - summary: >-
+      Unreserved Entry Pass - Seller App Pagination Flow (Culture-Heritage, Auto
+      Disabled)
+    details:
+      - description: >-
+          The illustrative flow to perform a transaction to create an ecosystem
+          where entry tickets/ passes can be bought and sold over the network.
+        mermaid: |-
+          sequenceDiagram
+            title Unreserved Entry Pass Discovery
+            Buyer Platform (BAP)->>Gateway (BG): search
+            Gateway (BG) ->> Buyer Platform (BAP): ACK
+            Gateway (BG)->>Registry: Lookup Seller Platforms (lookup)
+            Registry->>Gateway (BG): List of Seller Platforms (200 OK)
+            Gateway (BG)->>Seller Platform (BPP): search
+            Seller Platform (BPP)->>Gateway (BG) : ACK
+            Seller Platform (BPP)->>Buyer Platform (BAP): Publish Catalog of Seller 1 (on_search)
+            Buyer Platform (BAP)->>Seller Platform (BPP): ACK 
+    steps:
+      - summary: Search for the Unreserved Entry Pass
+        api: search
+        details:
+          - description: >-
+              Users searches over the network to avail the Unreserved Entry
+              Pass. By default, `auto` is set to `false`. The seller does not
+              send unsolicited `on_search` calls. Instead, the buyer controls
+              pagination by initiating subsequent `search` calls with the
+              `pagination_id` and page number.
+            mermaid: |-
+              sequenceDiagram
+                rect rgb(191, 223, 255)
+                Buyer Platform (BAP)->>Gateway (BG): search
+                Gateway (BG) ->> Buyer Platform (BAP): ACK
+                Gateway (BG)->>Registry: Lookup Seller Platforms (lookup)
+                Registry->>Gateway (BG): List of Seller Platforms (200 OK)
+                Gateway (BG)->>Seller Platform (BPP): search
+                Seller Platform (BPP)->>Gateway (BG) : ACK
+                end
+                Seller Platform (BPP)->>Buyer Platform (BAP): Publish Catalog of Seller 1 (on_search)
+                Buyer Platform (BAP)->>Seller Platform (BPP): ACK  
+        reference: if any
+        example:
+          summary: Search for unreserved entry pass
+          value:
+            context:
+              location:
+                country:
+                  code: IND
+                city:
+                  code: std:011
+              domain: ONDC:TRV14
+              timestamp: '2024-06-26T04:41:16.000Z'
+              bap_id: api.example-bap.com
+              transaction_id: cf7bb367-c820-4bc9-9be8-f548e0bbf222
+              message_id: 22f1d446-8e2d-4b8e-874f-d7a3a26d7b29
+              version: 2.0.0
+              action: search
+              bap_uri: https://api.example-bap.com/beckn/
+              ttl: PT30S
+            message:
+              intent:
+                category:
+                  descriptor:
+                    code: CULTURE_HERITAGE
+                fulfillment:
+                  stops:
+                    - type: START
+                      location:
+                        city:
+                          code: std:040
+                      time:
+                        range:
+                          start: '2024-06-27T04:41:16.000Z'
+                          end: '2024-06-29T04:41:16.000Z'
+                  vehicle:
+                    category: SITE
+                payment:
+                  collected_by: BAP
+                tags:
+                  - descriptor:
+                      code: BAP_TERMS
+                      name: BAP Terms of Engagement
+                    display: false
+                    list:
+                      - descriptor:
+                          code: BUYER_FINDER_FEES_PERCENTAGE
+                        value: '1'
+                      - descriptor:
+                          code: BUYER_FINDER_FEES_TYPE
+                        value: percent
+                      - descriptor:
+                          code: STATIC_TERMS
+                        value: https://api.example-bap.com/booking/terms
+                      - descriptor:
+                          code: SETTLEMENT_BASIS
+                        value: INVOICE_RECEIPT
+                      - descriptor:
+                          code: SETTLEMENT_WINDOW
+                        value: P30D
+      - summary: Return a catalog of all unreserved-entry-pass services
+        api: on_search
+        details:
+          - description: Provider platform sends the catalog of all the services
+            mermaid: |-
+              sequenceDiagram
+                Buyer Platform (BAP)->>Gateway (BG): search
+                Gateway (BG) ->> Buyer Platform (BAP): ACK
+                Gateway (BG)->>Registry: Lookup Seller Platforms (lookup)
+                Registry->>Gateway (BG): List of Seller Platforms (200 OK)
+                Gateway (BG)->>Seller Platform (BPP): search
+                Seller Platform (BPP)->>Gateway (BG) : ACK
+                rect rgb(191, 223, 255)
+                Seller Platform (BPP)->>Buyer Platform (BAP): Publish Catalog of Seller 1 (on_search)
+                Buyer Platform (BAP)->>Seller Platform (BPP): ACK 
+                end 
+        reference: if any
+        example:
+          summary: Return a catalog for unreserved entry pass
+          value: *ref_18
+      - summary: >-
+          The Buyer App will initiate subsequent search requests with the
+          pagination_id and the current page number
+        api: search
+        details:
+          - description: >-
+              The Buyer App will initiate subsequent search requests with the
+              pagination_id and the current page number
+            mermaid: |-
+              sequenceDiagram
+                participant Buyer Platform (BAP)
+                participant Seller Platform (BPP)
+                rect rgb(191, 223, 255)
+                Buyer Platform (BAP)->>Seller Platform (BPP): search
+                Seller Platform (BPP)-->>Buyer Platform (BAP):ACK
+                end
+                Seller Platform (BPP)->>Buyer Platform (BAP):on_search
+                Buyer Platform (BAP)-->>Seller Platform (BPP): ACK
+        reference: if any
+        example:
+          summary: Search for unreserved entry pass
+          value:
+            context:
+              location:
+                country:
+                  code: IND
+                city:
+                  code: std:011
+              domain: ONDC:TRV14
+              timestamp: '2024-06-26T04:41:16.000Z'
+              bap_id: api.example-bap.com
+              transaction_id: cf7bb367-c820-4bc9-9be8-f548e0bbf222
+              message_id: 22f1d446-8e2d-4b8e-874f-d7a3a26d7b29
+              version: 2.0.0
+              action: search
+              bap_uri: https://api.example-bap.com/beckn/
+              bpp_id: api.unreserved-entry-pass.com
+              bpp_uri: https://api.unreserved-entry-pass.com/beckn/
+              ttl: PT30S
+            message:
+              intent:
+                category:
+                  descriptor:
+                    code: CULTURE_HERITAGE
+                fulfillment:
+                  stops:
+                    - type: START
+                      location:
+                        city:
+                          code: std:040
+                      time:
+                        range:
+                          start: '2024-06-27T04:41:16.000Z'
+                          end: '2024-06-29T04:41:16.000Z'
+                  vehicle:
+                    category: SITE
+                payment:
+                  collected_by: BAP
+                tags:
+                  - descriptor:
+                      code: PAGINATION
+                      name: Pagination
+                    display: false
+                    list:
+                      - descriptor:
+                          code: PAGINATION_ID
+                        value: P1
+                      - descriptor:
+                          code: CURRENT_PAGE_NUMBER
+                        value: '2'
+                  - descriptor:
+                      code: BAP_TERMS
+                      name: BAP Terms of Engagement
+                    display: false
+                    list:
+                      - descriptor:
+                          code: BUYER_FINDER_FEES_PERCENTAGE
+                        value: '1'
+                      - descriptor:
+                          code: BUYER_FINDER_FEES_TYPE
+                        value: percent
+                      - descriptor:
+                          code: STATIC_TERMS
+                        value: https://api.example-bap.com/booking/terms
+                      - descriptor:
+                          code: SETTLEMENT_BASIS
+                        value: INVOICE_RECEIPT
+                      - descriptor:
+                          code: SETTLEMENT_WINDOW
+                        value: P30D
+      - summary: Return a catalog of all unreserved-entry-pass services
+        api: on_search
+        details:
+          - description: Provider platform sends the catalog of all the services
+            mermaid: |-
+              sequenceDiagram
+                participant Buyer Platform (BAP)
+                participant Seller Platform (BPP)
+                Buyer Platform (BAP)->>Seller Platform (BPP): search
+                Seller Platform (BPP)-->>Buyer Platform (BAP):ACK
+                rect rgb(191, 223, 255)
+                Seller Platform (BPP)->>Buyer Platform (BAP):on_search
+                Buyer Platform (BAP)-->>Seller Platform (BPP): ACK
+                end 
+        reference: if any
+        example:
+          summary: Return a catalog for unreserved entry pass
+          value: *ref_19
   - summary: >-
       Unreserved Entry Pass - Search and register for incremental pull
       (Culture-Heritage)
@@ -6224,7 +6573,7 @@ x-flows:
         reference: if any
         example:
           summary: Return a catalog for unreserved entry pass
-          value: *ref_19
+          value: *ref_20
       - summary: Return a catalog of all unreserved-entry-pass services
         api: on_search
         details:
@@ -6242,7 +6591,7 @@ x-flows:
         reference: if any
         example:
           summary: Return a catalog for unreserved entry pass
-          value: *ref_20
+          value: *ref_19
   - summary: Unreserved Entry Pass - Purchase Journey(Culture-Heritage)
     details:
       - description: >-
@@ -13319,6 +13668,7 @@ x-flows:
                           unit: INR
                     convenience_terms:
                       - convenience_eligible: true
+                        discount_allowed: true
                     time:
                       label: VALIDITY
                       duration: P2D
@@ -13426,6 +13776,7 @@ x-flows:
                           unit: INR
                     convenience_terms:
                       - convenience_eligible: true
+                        discount_allowed: true
                     time:
                       label: VALIDITY
                       duration: P2D
@@ -14000,6 +14351,7 @@ x-flows:
                           unit: INR
                     convenience_terms:
                       - convenience_eligible: true
+                        discount_allowed: true
                     time:
                       label: VALIDITY
                       duration: P2D
@@ -14094,6 +14446,7 @@ x-flows:
                           unit: INR
                     convenience_terms:
                       - convenience_eligible: true
+                        discount_allowed: true
                     time:
                       label: VALIDITY
                       duration: P2D
@@ -14652,6 +15005,7 @@ x-flows:
                           unit: INR
                     convenience_terms:
                       - convenience_eligible: true
+                        discount_allowed: true
                     time:
                       label: VALIDITY
                       duration: P2D
@@ -14731,6 +15085,7 @@ x-flows:
                           unit: INR
                     convenience_terms:
                       - convenience_eligible: true
+                        discount_allowed: true
                     time:
                       label: VALIDITY
                       duration: P2D
@@ -15384,6 +15739,7 @@ x-flows:
                           unit: INR
                     convenience_terms:
                       - convenience_eligible: true
+                        discount_allowed: true
                     time:
                       label: VALIDITY
                       duration: P2D
@@ -15463,6 +15819,7 @@ x-flows:
                           unit: INR
                     convenience_terms:
                       - convenience_eligible: true
+                        discount_allowed: true
                     time:
                       label: VALIDITY
                       duration: P2D
@@ -15938,6 +16295,7 @@ x-flows:
                           unit: INR
                     convenience_terms:
                       - convenience_eligible: true
+                        discount_allowed: true
                     time:
                       label: VALIDITY
                       duration: P2D
@@ -16017,6 +16375,7 @@ x-flows:
                           unit: INR
                     convenience_terms:
                       - convenience_eligible: true
+                        discount_allowed: true
                     time:
                       label: VALIDITY
                       duration: P2D
@@ -21346,7 +21705,7 @@ x-flows:
                       Well-preserved heritage site with smooth entry pass
                       verification and clean surroundings.
                     images:
-                      - https://bnp.com/customer-review-image1
+                      - url: https://bnp.com/customer-review-image1
   - summary: Unreserved Entry Pass - Rating(Error Flow)
     details:
       - description: Detailed process of rating.
@@ -21465,7 +21824,7 @@ x-flows:
                       Well-preserved heritage site with smooth entry pass
                       verification and clean surroundings.
                     images:
-                      - https://bnp.com/customer-review-image1
+                      - url: https://bnp.com/customer-review-image1
       - summary: Provider returns with the an error code
         api: on_rating
         details:
@@ -21574,6 +21933,565 @@ x-flows:
             error:
               code: '{ERROR_CODE}'
               message: Cancellation is not allowed by seller app.
+  - summary: Unreserved Entry Pass – Customer No-Show
+    details:
+      - description: Detailed process of No-show event by the customer.
+        mermaid: |-
+          sequenceDiagram
+            participant Buyer Platform (BAP)
+            participant Seller Platform (BPP)
+            Seller Platform (BPP)->>Buyer Platform (BAP):on_confirm
+            Buyer Platform (BAP)-->>Seller Platform (BPP): ACK
+            Seller Platform (BPP)->>Buyer Platform (BAP):on_status
+            Buyer Platform (BAP)-->>Seller Platform (BPP): ACK
+            
+    steps:
+      - summary: Provider confirms the request
+        api: on_confirm
+        details:
+          - description: >-
+              Provider platform confirms the order and provides details of the
+              journey on confirmation
+            mermaid: |-
+              sequenceDiagram
+                participant Buyer Platform (BAP)
+                participant Seller Platform (BPP)
+                rect rgb(191, 223, 255)
+                Seller Platform (BPP)->>Buyer Platform (BAP):on_confirm
+                Buyer Platform (BAP)-->>Seller Platform (BPP): NACK 
+                end
+                Buyer Platform (BAP)->>Seller Platform (BPP): status
+                Seller Platform (BPP)-->>Buyer Platform (BAP):ACK
+                Seller Platform (BPP)->>Buyer Platform (BAP):on_status
+                Buyer Platform (BAP)-->>Seller Platform (BPP): ACK   
+        reference: if any
+        example:
+          summary: Return confirmed ticket order with payment confirmation
+          value: *ref_26
+      - summary: Provider sends the latest order status
+        api: on_status
+        details:
+          - description: Provider sends the latest order status for no show case.
+            mermaid: |-
+              sequenceDiagram
+                participant Buyer Platform (BAP)
+                participant Seller Platform (BPP)
+                Seller Platform (BPP)->>Buyer Platform (BAP):on_confirm
+                Buyer Platform (BAP)-->>Seller Platform (BPP): NACK 
+                Buyer Platform (BAP)->>Seller Platform (BPP): status
+                Seller Platform (BPP)-->>Buyer Platform (BAP):ACK
+                rect rgb(191, 223, 255)
+                Seller Platform (BPP)->>Buyer Platform (BAP):on_status
+                Buyer Platform (BAP)-->>Seller Platform (BPP): ACK
+                end   
+        reference: if any
+        example:
+          summary: Return confirmed ticket order with payment confirmation
+          value:
+            context:
+              location:
+                country:
+                  code: IND
+                city:
+                  code: std:011
+              domain: ONDC:TRV14
+              timestamp: '2024-06-26T04:53:26.000Z'
+              bap_id: api.example-bap.com
+              transaction_id: cf7bb367-c820-4bc9-9be8-f548e0bbf222
+              message_id: 6d287e01-59bc-4c6d-b0ab-e07649eae6b2
+              version: 2.0.0
+              action: on_status
+              bap_uri: https://api.example-bap.com/beckn/
+              ttl: PT30S
+              bpp_id: api.unreserved-entry-pass.com
+              bpp_uri: https://api.unreserved-entry-pass.com/beckn/
+            message:
+              order:
+                id: '01'
+                status: COMPLETED
+                items:
+                  - id: I0
+                    descriptor:
+                      name: Parent Item for Culture & Heritage
+                      code: ABSTRACT
+                      short_desc: Ticket for Qutab Minar
+                      long_desc: This ticket grants entry to the Qutab Minar.
+                      images:
+                        - url: >-
+                            https://api.unreserved-entry-pass.com/sites/default/files/event/logo/event_logo_2.png
+                          size_type: xs
+                    location_ids:
+                      - L1
+                    category_ids:
+                      - C2
+                    time:
+                      label: VALIDITY
+                      duration: P2D
+                    fulfillment_ids:
+                      - F1
+                    tags:
+                      - descriptor:
+                          code: INCLUSIONS
+                        list:
+                          - value: water
+                      - descriptor:
+                          code: EXCLUSIONS
+                        list:
+                          - value: out side food
+                          - value: photography
+                      - descriptor:
+                          code: INFO
+                          name: Info
+                        display: false
+                        list:
+                          - descriptor:
+                              code: TNC_LINK
+                              name: Terms & Conditions
+                            value: https://api.unreserved-entry-pass/beckn/tnc.html
+                          - descriptor:
+                              name: What to pack
+                            value: >-
+                              Expect the weather to be very cold, so pack winter
+                              clothes. Trekking shoes are a must, without a
+                              trekking shoe, you will not be allowed to
+                              participate in the trek. Also, carry 2 torches per
+                              person along with a spare battery
+                  - id: I1
+                    descriptor:
+                      name: Adult-Ticket Culture & Heritage Item
+                      code: ENTRY_PASS
+                      short_desc: Ticket for Qutab Minar
+                      long_desc: This ticket grants entry to the Qutab Minar.
+                      images:
+                        - url: >-
+                            https://api.unreserved-entry-pass.com/sites/default/files/event/logo/event_logo_2.png
+                          size_type: xs
+                    parent_item_id: I0
+                    location_ids:
+                      - L1
+                    category_ids:
+                      - C2
+                    price:
+                      currency: INR
+                      value: '350'
+                    quantity:
+                      selected:
+                        count: 1
+                    margin:
+                      selected:
+                        measure:
+                          value: '10'
+                          unit: INR
+                    time:
+                      label: VALIDITY
+                      duration: P2D
+                    fulfillment_ids:
+                      - F1
+                    add_ons:
+                      - id: A1
+                        descriptor:
+                          name: Audio Assistance
+                        quantity:
+                          selected:
+                            count: 1
+                        price:
+                          value: '100'
+                          currency: INR
+                    tags:
+                      - descriptor:
+                          code: FARE_POLICY
+                        list:
+                          - descriptor:
+                              code: MIN_AGE
+                            value: '1'
+                          - descriptor:
+                              code: MAX_AGE
+                            value: '70'
+                          - descriptor:
+                              code: GENDER
+                            value: MALE
+                          - descriptor:
+                              code: NATIONALITY
+                            value: INDIAN
+                          - descriptor:
+                              code: ADDITIONAL_DETAILS_REQUIRED
+                            value: 'TRUE'
+                      - descriptor:
+                          code: INFO
+                          name: Info
+                        display: false
+                        list:
+                          - descriptor:
+                              code: TNC_LINK
+                              name: Terms & Conditions
+                            value: https://api.unreserved-entry-pass/beckn/tnc.html
+                          - descriptor:
+                              name: What to pack
+                            value: >-
+                              Expect the weather to be very cold, so pack winter
+                              clothes. Trekking shoes are a must, without a
+                              trekking shoe, you will not be allowed to
+                              participate in the trek. Also, carry 2 torches per
+                              person along with a spare battery
+                  - id: I2
+                    descriptor:
+                      name: Child-Ticket Culture & Heritage Item
+                      code: ENTRY_PASS
+                      short_desc: Ticket for Qutab Minar
+                      long_desc: This ticket grants entry to the Qutab Minar.
+                      images:
+                        - url: >-
+                            https://api.unreserved-entry-pass.com/sites/default/files/event/logo/event_logo_2.png
+                          size_type: xs
+                    parent_item_id: I0
+                    location_ids:
+                      - L1
+                    category_ids:
+                      - C2
+                    price:
+                      currency: INR
+                      value: '150'
+                    quantity:
+                      selected:
+                        count: 1
+                    margin:
+                      selected:
+                        measure:
+                          value: '10'
+                          unit: INR
+                    time:
+                      label: VALIDITY
+                      duration: P2D
+                    fulfillment_ids:
+                      - F1
+                    add_ons:
+                      - id: A1
+                        descriptor:
+                          name: Audio Assistance
+                        quantity:
+                          selected:
+                            count: 1
+                        price:
+                          value: '100'
+                          currency: INR
+                    tags:
+                      - descriptor:
+                          code: FARE_POLICY
+                        list:
+                          - descriptor:
+                              code: MIN_AGE
+                            value: '1'
+                          - descriptor:
+                              code: MAX_AGE
+                            value: '70'
+                          - descriptor:
+                              code: GENDER
+                            value: MALE
+                          - descriptor:
+                              code: NATIONALITY
+                            value: INDIAN
+                          - descriptor:
+                              code: ADDITIONAL_DETAILS_REQUIRED
+                            value: 'TRUE'
+                      - descriptor:
+                          code: INFO
+                          name: Info
+                        display: false
+                        list:
+                          - descriptor:
+                              code: TNC_LINK
+                              name: Terms & Conditions
+                            value: https://api.unreserved-entry-pass/beckn/tnc.html
+                          - descriptor:
+                              name: What to pack
+                            value: >-
+                              Expect the weather to be very cold, so pack winter
+                              clothes. Trekking shoes are a must, without a
+                              trekking shoe, you will not be allowed to
+                              participate in the trek. Also, carry 2 torches per
+                              person along with a spare battery
+                  - id: I5
+                    location_ids:
+                      - L1
+                    descriptor:
+                      name: Add on item
+                      code: ADD_ON
+                      images:
+                        - url: >-
+                            https://api.unreserved-entry-pass.com/sites/default/files/event/logo/event_logo_2.png
+                          size_type: xs
+                    parent_item_id: I0
+                    price:
+                      currency: INR
+                      value: '100'
+                    quantity:
+                      selected:
+                        count: 1
+                    tags:
+                      - descriptor:
+                          code: INFO
+                          name: Info
+                        display: false
+                        list:
+                          - descriptor:
+                              code: TNC_LINK
+                              name: Terms & Conditions
+                            value: https://api.unreserved-entry-pass/beckn/tnc.html
+                          - descriptor:
+                              name: What to pack
+                            value: >-
+                              Expect the weather to be very cold, so pack winter
+                              clothes. Trekking shoes are a must, without a
+                              trekking shoe, you will not be allowed to
+                              participate in the trek. Also, carry 2 torches per
+                              person along with a spare battery
+                fulfillments:
+                  - id: F1
+                    type: VISIT
+                    state:
+                      descriptor:
+                        code: NO_SHOW
+                    stops:
+                      - type: START
+                        id: '1'
+                        instructions:
+                          additional_desc:
+                            url: >-
+                              https://api.unreserved-entry-pass.com/sites/additional-info
+                            content_type: text/plain
+                        time:
+                          timestamp: '2024-06-28T05:00:16.000Z'
+                        authorization:
+                          type: QR
+                          token: >-
+                            iVBORw0KGgoAAAANSUhEUgAAAH0AAAB9AQAAAACn+1GIAAAApklEQVR4Xu2UMQ4EMQgD/QP+/0vK6zjsvayUMmavWxQpMAUBkwS12wcveAAkgNSCD3rR5Lkgoai3GUCMgWqbAEYR3HxAkZlzU/0MyBisYRsgI1ERFfcpBpA+ze6k56Cj7KTdXNigFWZvSOpsgqLfd18i2aAukXh9TXBNmdWt5gzA/oqzWkkN8HtA7G8CNOwYAiZt3wZixUfkA32OHNQq7Bxs9oI/gC/9fV8AVCkPjQAAAABJRU5ErkJggg==
+                          valid_to: '2024-06-30T05:00:16.000Z'
+                          status: UNCLAIMED
+                      - type: CHECKPOINT
+                        id: '2'
+                        parent_stop_id: '1'
+                        instructions:
+                          additional_desc:
+                            url: >-
+                              https://api.unreserved-entry-pass.com/sites/additional-info
+                            content_type: text/plain
+                        time:
+                          duration: PT2H
+                      - type: CHECKPOINT
+                        id: '3'
+                        parent_stop_id: '2'
+                        instructions:
+                          additional_desc:
+                            url: >-
+                              https://api.unreserved-entry-pass.com/sites/additional-info
+                            content_type: text/plain
+                        time:
+                          duration: PT2H
+                      - type: END
+                        id: '4'
+                        parent_stop_id: '3'
+                        instructions:
+                          additional_desc:
+                            url: >-
+                              https://api.unreserved-entry-pass.com/sites/additional-info
+                            content_type: text/plain
+                        time:
+                          duration: PT2H
+                    agent:
+                      organization:
+                        contact:
+                          phone: +91-9999999999
+                          email: john.doe@example.com
+                    vehicle:
+                      category: SITE
+                provider:
+                  id: P1
+                  descriptor:
+                    name: Unreserved Entry Pass
+                    images:
+                      - url: >-
+                          https://api.unreserved-entry-pass.com/sites/default/files/event/logo/event_logo_2.png
+                        size_type: xs
+                  locations:
+                    - id: L1
+                      gps: 28.524596, 77.185577
+                      city:
+                        code: std:011
+                      descriptor:
+                        name: Qutab Minar
+                        short_desc: >-
+                          Seth Sarai, Mehrauli, New Delhi, Delhi. The Qutb
+                          Minar, also spelled Qutub Minar and Qutab Minar, is a
+                          minaret and "victory tower" that forms part of the
+                          Qutb complex
+                        additional_desc:
+                          url: >-
+                            https://api.unreserved-entry-pass.com/sites/additional-info
+                          content_type: text/plain
+                        images:
+                          - url: >-
+                              https://api.unreserved-entry-pass.com/sites/images/location.png
+                            size_type: md
+                      rating: '5'
+                      time:
+                        - label: OPERATIONAL_HOURS
+                          days: 1,2,3,4,5,6,7
+                          schedule:
+                            holidays:
+                              - '2026-01-26T00:00:00.000Z'
+                              - '2026-08-15T00:00:00.000Z'
+                          range:
+                            start: '2026-01-26T09:00:00Z'
+                            end: '2026-01-26T11:00:00Z'
+                cancellation_terms:
+                  - cancellation_fee:
+                      percentage: '10'
+                    fulfillment_state:
+                      descriptor:
+                        code: CONFIRMED
+                    cancel_by:
+                      label: DURATION
+                      duration: PT1H30M
+                    cancellation_eligible: true
+                  - external_ref:
+                      mimetype: text/html
+                      url: https://api.unreserved-entry-pass.com/beckn/tnc.html
+                    cancellation_eligible: true
+                replacement_terms:
+                  - external_ref:
+                      mimetype: text/html
+                      url: >-
+                        https://api.unreserved-entry-pass.com/beckn/replacement.html
+                billing:
+                  name: John Doe
+                  email: john.doe@example.com
+                  phone: +91-9897867564
+                quote:
+                  breakup:
+                    - title: BASE_PRICE
+                      item:
+                        id: I1
+                        price:
+                          currency: INR
+                          value: '350'
+                        quantity:
+                          selected:
+                            count: 1
+                      price:
+                        currency: INR
+                        value: '350'
+                    - title: BASE_PRICE
+                      item:
+                        id: I2
+                        price:
+                          currency: INR
+                          value: '150'
+                        quantity:
+                          selected:
+                            count: 1
+                      price:
+                        currency: INR
+                        value: '150'
+                    - title: TAX
+                      price:
+                        currency: INR
+                        value: '0'
+                    - title: ADD_ONS
+                      item:
+                        id: I1
+                        add_ons:
+                          - id: A1
+                      price:
+                        currency: INR
+                        value: '100'
+                    - title: ADD_ONS
+                      item:
+                        id: I2
+                        add_ons:
+                          - id: A1
+                      price:
+                        currency: INR
+                        value: '100'
+                    - title: ADD_ONS
+                      item:
+                        id: I5
+                      price:
+                        currency: INR
+                        value: '100'
+                    - title: CONVENIENCE_FEE
+                      price:
+                        currency: INR
+                        value: '0'
+                  price:
+                    currency: INR
+                    value: '800'
+                payments:
+                  - id: PA1
+                    collected_by: BAP
+                    status: PAID
+                    type: PRE_ORDER
+                    params:
+                      transaction_id: 61b4be7e-d85c-456a-99e5-ce3d83be135d
+                      amount: '800'
+                      currency: INR
+                tags:
+                  - descriptor:
+                      code: BAP_TERMS
+                      name: BAP Terms of Engagement
+                    display: false
+                    list:
+                      - descriptor:
+                          code: BUYER_FINDER_FEES_PERCENTAGE
+                        value: '1'
+                      - descriptor:
+                          code: BUYER_FINDER_FEES_TYPE
+                        value: percent
+                      - descriptor:
+                          code: STATIC_TERMS
+                        value: https://api.example-bap.com/booking/terms
+                      - descriptor:
+                          code: SETTLEMENT_BASIS
+                        value: INVOICE_RECEIPT
+                      - descriptor:
+                          code: SETTLEMENT_WINDOW
+                        value: P30D
+                  - descriptor:
+                      code: BPP_TERMS
+                      name: BPP Terms of Engagement
+                    display: false
+                    list:
+                      - descriptor:
+                          code: BUYER_FINDER_FEES_PERCENTAGE
+                        value: '1'
+                      - descriptor:
+                          code: BUYER_FINDER_FEES_TYPE
+                        value: percent
+                      - descriptor:
+                          code: STATIC_TERMS
+                        value: https://api.example-bap.com/booking/terms
+                      - descriptor:
+                          code: MANDATORY_ARBITRATION
+                        value: 'true'
+                      - descriptor:
+                          code: COURT_JURISDICTION
+                        value: New Delhi
+                      - descriptor:
+                          code: DELAY_INTEREST
+                        value: 2.5 %
+                      - descriptor:
+                          code: SETTLEMENT_AMOUNT
+                        value: 7 INR
+                      - descriptor:
+                          code: SETTLEMENT_TYPE
+                        value: upi
+                      - descriptor:
+                          code: SETTLEMENT_BANK_CODE
+                        value: XXXXXXXX
+                      - descriptor:
+                          code: SETTLEMENT_BANK_ACCOUNT_NUMBER
+                        value: xxxxxxxxxxxxxx
+                created_at: '2024-06-26T04:53:26.000Z'
+                updated_at: '2024-06-26T04:53:26.000Z'
 x-examples:
   unreserved-entry-pass:
     summary: Unreserved Entry Pass Use Case Specification
@@ -21727,7 +22645,7 @@ x-examples:
       on_search:
         examples:
           - summary: Return_a_catalog_for_unreserved_entry_pass
-            value: *ref_19
+            value: *ref_20
           - summary: on_search_request_1
             value: *ref_18
       on_select:
