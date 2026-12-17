@@ -1274,6 +1274,12 @@ components:
           description: URL of the credential
           type: string
           format: uri
+        issue_date:
+          type: string
+        expiry_date:
+          type: string
+        status:
+          type: string
     Customer:
       description: Describes a customer buying/availing a product or a service
       type: object
@@ -1854,6 +1860,11 @@ components:
               convenience_eligible:
                 description: Indicates if convenience fee is eligible
                 type: boolean
+              discount_allowed:
+                type: boolean
+        net_rate_allowed:
+          type: boolean
+          description: Indicates whether the net rate is allowed by the seller.
     Location:
       description: The physical location of something
       type: object
@@ -2385,6 +2396,23 @@ components:
           type: array
           items:
             $ref: '#/components/schemas/CancellationTerm'
+        supplier:
+          description: Describes the ONDC supplier Id.
+          type: object
+          additionalProperties: false
+          properties:
+            id:
+              type: string
+              description: Id of the supplier
+            ownership_type:
+              type: string
+              enum:
+                - GOVERNMENT
+                - PRIVATE
+        creds:
+          type: array
+          items:
+            $ref: '#/components/schemas/Credential'
     Quotation:
       description: >-
         Describes a quote. It is the estimated price of products or services
@@ -3070,8 +3098,20 @@ x-enum:
               - code: AVAILABLE
                 description: Describes time's label for provider
                 reference: <PR/Issue/Discussion Links md format text
-          items: &ref_3
+          creds: &ref_3
+            status:
+              - code: VERIFIED
+                description: Describes the credential as verified
+                reference: <PR/Issue/Discussion Links md format text>
+              - code: PROGRESS
+                description: Describes the credential verification as in progress
+                reference: <PR/Issue/Discussion Links md format text>
+              - code: EXPIRED
+                description: Describes the credential as expired
+                reference: <PR/Issue/Discussion Links md format text>
+          items: &ref_4
             time: *ref_2
+            creds: *ref_3
             descriptor:
               code:
                 - code: DELUXE
@@ -3080,7 +3120,7 @@ x-enum:
                 - code: SUITE
                   description: Describes type of items for hotel
                   reference: <PR/Issue/Discussion Links md format text
-          payments: &ref_4
+          payments: &ref_5
             status:
               - code: NOT_PAID
                 description: >-
@@ -3183,10 +3223,10 @@ x-enum:
           reference: <PR/Issue/Discussion Links md format text>
       location: *ref_0
       domain: *ref_1
-    message: &ref_5
+    message: &ref_6
       order:
-        items: *ref_3
-        payments: *ref_4
+        items: *ref_4
+        payments: *ref_5
         status:
           - code: SOFT-CANCEL
             description: >-
@@ -3227,7 +3267,7 @@ x-enum:
           reference: <PR/Issue/Discussion Links md format text>
       location: *ref_0
       domain: *ref_1
-    message: *ref_5
+    message: *ref_6
   init:
     context:
       action:
@@ -3238,7 +3278,7 @@ x-enum:
           reference: <PR/Issue/Discussion Links md format text>
       location: *ref_0
       domain: *ref_1
-    message: *ref_5
+    message: *ref_6
   on_init:
     context:
       action:
@@ -3251,8 +3291,8 @@ x-enum:
       domain: *ref_1
     message:
       order:
-        items: *ref_3
-        payments: *ref_4
+        items: *ref_4
+        payments: *ref_5
   confirm:
     context:
       action:
@@ -3261,7 +3301,7 @@ x-enum:
           reference: <PR/Issue/Discussion Links md format text>
       location: *ref_0
       domain: *ref_1
-    message: *ref_5
+    message: *ref_6
   on_confirm:
     context:
       action:
@@ -3272,7 +3312,7 @@ x-enum:
           reference: <PR/Issue/Discussion Links md format text>
       location: *ref_0
       domain: *ref_1
-    message: *ref_5
+    message: *ref_6
   status:
     context:
       action:
@@ -3289,7 +3329,7 @@ x-enum:
           reference: <PR/Issue/Discussion Links md format text>
       location: *ref_0
       domain: *ref_1
-    message: *ref_5
+    message: *ref_6
   cancel:
     context:
       action:
@@ -3306,7 +3346,7 @@ x-enum:
           reference: <PR/Issue/Discussion Links md format text>
       location: *ref_0
       domain: *ref_1
-    message: *ref_5
+    message: *ref_6
   update:
     context:
       action:
@@ -3315,7 +3355,7 @@ x-enum:
           reference: <PR/Issue/Discussion Links md format text>
       location: *ref_0
       domain: *ref_1
-    message: *ref_5
+    message: *ref_6
   on_update:
     context:
       action:
@@ -3324,12 +3364,12 @@ x-enum:
           reference: <PR/Issue/Discussion Links md format text>
       location: *ref_0
       domain: *ref_1
-    message: *ref_5
+    message: *ref_6
 x-tags:
   search:
     message:
       intent:
-        payment: &ref_7
+        payment: &ref_8
           tags:
             - code: LINKED_PAYMENTS
               description: Describes the linked payments
@@ -3341,14 +3381,14 @@ x-tags:
             - code: ADV_DEPOSIT
               description: Describes advance deposits for a payment
               reference: <PR/Issue/Discussion Links md format text>
-              list: &ref_6
+              list: &ref_7
                 - code: AMOUNT
                   description: Describes amount for deposit
                   reference: <PR/Issue/Discussion Links md format text>
             - code: FINAL_PAYMENT
               description: Describes the final payment
               reference: <PR/Issue/Discussion Links md format text>
-              list: *ref_6
+              list: *ref_7
         tags:
           - code: BAP_TERMS
             description: Describes the BAP terms
@@ -4624,7 +4664,7 @@ x-tags:
                 - code: CHECK_IN_24_HOURS
                   description: Describes the list as 24-hour Check-in
                   reference: <PR/Issue/Discussion Links md format text>
-          items: &ref_9
+          items: &ref_10
             tags:
               - code: ROOM_AMENITIES
                 description: Inclusion/Exclusion list of items
@@ -5289,7 +5329,7 @@ x-tags:
                   - code: FREE_CHILD_AGE_RANGE
                     description: Describes the list as Child Age Range for Free Stay
                     reference: <PR/Issue/Discussion Links md format text>
-          fulfillments: &ref_8
+          fulfillments: &ref_9
             tags:
               - code: GUESTS
                 description: Describes the information about the guests
@@ -5321,7 +5361,7 @@ x-tags:
                       - code: HOST_DESCRIPTION
                         description: Describes the list as Description About the Host
                         reference: <PR/Issue/Discussion Links md format text>
-          payments: *ref_7
+          payments: *ref_8
         tags:
           - code: PAGINATION
             description: Describes the Pagination
@@ -5361,13 +5401,13 @@ x-tags:
   select:
     message:
       order:
-        fulfillments: *ref_8
+        fulfillments: *ref_9
   on_select:
     message:
       order:
-        fulfillments: *ref_8
-        items: *ref_9
-        provider: &ref_10
+        fulfillments: *ref_9
+        items: *ref_10
+        provider: &ref_11
           tags:
             - code: FARE_TYPE
               description: Details about type of fare for the ride
@@ -5393,9 +5433,9 @@ x-tags:
   init:
     message:
       order:
-        payments: *ref_7
+        payments: *ref_8
         tags:
-          - &ref_11
+          - &ref_12
             code: BAP_TERMS
             description: Describes the BAP terms of engagement
             reference: <PR/Issue/Discussion Links md format text>
@@ -5430,12 +5470,12 @@ x-tags:
   on_init:
     message:
       order:
-        fulfillments: *ref_8
-        items: *ref_9
-        provider: *ref_10
-        payments: *ref_7
+        fulfillments: *ref_9
+        items: *ref_10
+        provider: *ref_11
+        payments: *ref_8
         tags:
-          - &ref_12
+          - &ref_13
             code: BPP_TERMS
             description: Describes the BPP terms of engagement
             reference: <PR/Issue/Discussion Links md format text>
@@ -5485,31 +5525,34 @@ x-tags:
   confirm:
     message:
       order:
-        tags: &ref_13
-          - *ref_11
+        tags: &ref_14
           - *ref_12
-  on_confirm: &ref_14
+          - *ref_13
+  on_confirm: &ref_15
     message:
       order:
-        fulfillments: *ref_8
-        items: *ref_9
-        provider: *ref_10
-        tags: *ref_13
+        fulfillments: *ref_9
+        items: *ref_10
+        provider: *ref_11
+        tags: *ref_14
   on_status:
     message:
       order:
-        fulfillments: *ref_8
-        items: *ref_9
-        tags: *ref_13
-  on_cancel: *ref_14
-  on_update: *ref_14
+        fulfillments: *ref_9
+        items: *ref_10
+        tags: *ref_14
+  on_cancel: *ref_15
+  on_update: *ref_15
 x-flows:
-  - summary: Hotel Booking - Seller App Pagination Flow
+  - summary: Hotel Booking - Seller App Pagination Flow(Auto Enabled)
     steps:
       - summary: Search for the hotels (city-based)
         api: search
         details:
-          - description: User searches over the network to avail the services
+          - description: >-
+              In pagination, when `auto` is set to `true`, the seller
+              automatically sends unsolicited `on_search` calls for subsequent
+              pages, based on the maximum page number configured.
             mermaid: |-
               sequenceDiagram
                 rect rgb(191, 223, 255)
@@ -5526,7 +5569,7 @@ x-flows:
         example:
           summary: search by city
           description: search by city
-          value: &ref_15
+          value: &ref_17
             context:
               domain: ONDC:TRV13
               location:
@@ -5548,6 +5591,14 @@ x-flows:
                   descriptor:
                     code: HOTEL
                 tags:
+                  - descriptor:
+                      code: PAGINATION
+                      name: Pagination
+                    display: true
+                    list:
+                      - descriptor:
+                          code: AUTO
+                        value: 'true'
                   - descriptor:
                       name: BAP Terms of Engagement
                       code: BAP_TERMS
@@ -5582,7 +5633,7 @@ x-flows:
                 end
         reference: if any
         example:
-          value:
+          value: &ref_16
             context:
               domain: ONDC:TRV13
               location:
@@ -5612,6 +5663,10 @@ x-flows:
                       size_type: xs
                 providers:
                   - id: P1
+                    rating: 4.5 | 5000
+                    supplier:
+                      id: S1
+                      ownership_type: GOVERNMENT
                     time:
                       label: ENABLE
                       timestamp: '2023-12-20T05:28:04.300Z'
@@ -5637,7 +5692,7 @@ x-flows:
                         state:
                           name: Karnataka
                         area_code: '563139'
-                        rating: '5'
+                        rating: 5 | 996
                     categories:
                       - id: C1
                         descriptor:
@@ -5795,6 +5850,7 @@ x-flows:
                       size_type: xs
                 providers:
                   - id: P1
+                    rating: 4.5 | 5000
                     time:
                       label: ENABLE
                       timestamp: '2023-12-20T05:28:04.300Z'
@@ -5978,6 +6034,11 @@ x-flows:
                         - url: https://remote-image-ABC-57.ondc.hotelbpp.com
                           size_type: xs
                           name: Water Sports & Activities
+                    creds:
+                      - type: Ministry Of Tourism
+                        issue_date: '2026-03-20T05:28:04.300Z'
+                        expiry_date: '2026-10-20T05:28:04.300Z'
+                        status: VERIFIED
                     locations:
                       - id: L1
                         gps: 12.889849, 78.006663
@@ -5987,7 +6048,7 @@ x-flows:
                         state:
                           name: Karnataka
                         area_code: '563139'
-                        rating: '5'
+                        rating: 5 | 996
                         country:
                           name: India
                     categories:
@@ -6064,6 +6125,7 @@ x-flows:
                         type: PART_PAYMENT
                     items:
                       - id: Accommodation-1
+                        rating: 4.3 | 1200
                         time:
                           label: ENABLE
                           timestamp: '2023-12-20T05:28:04.300Z'
@@ -6140,6 +6202,11 @@ x-flows:
                                 end: '2023-12-22T05:28:04.300Z'
                             cancellation_eligible: true
                         recommended: true
+                        creds:
+                          - type: Ministry Of Tourism
+                            issue_date: '2026-04-20T05:28:04.300Z'
+                            expiry_date: '2026-10-20T05:28:04.300Z'
+                            status: VERIFIED
                         tags:
                           - descriptor:
                               code: INCLUSIONS
@@ -6168,6 +6235,7 @@ x-flows:
                               - descriptor:
                                   code: BEACH_BEDS
                       - id: Accommodation-2
+                        rating: 4.6 | 850
                         time:
                           label: ENABLE
                           timestamp: '2023-12-20T05:28:04.300Z'
@@ -6175,6 +6243,9 @@ x-flows:
                           range:
                             start: '2023-12-20T05:28:04.300Z'
                             end: '2023-12-20T06:28:04.300Z'
+                        net_rate_allowed: true
+                        convenience_terms:
+                          - discount_allowed: true
                         descriptor:
                           name: Family Suite
                           code: SUITE
@@ -6223,6 +6294,11 @@ x-flows:
                                 start: '2023-12-20T05:28:04.300Z'
                                 end: '2023-12-22T05:28:04.300Z'
                             cancellation_eligible: true
+                        creds:
+                          - type: Ministry Of Tourism
+                            issue_date: '2026-03-20T05:28:04.300Z'
+                            expiry_date: '2026-10-20T05:28:04.300Z'
+                            status: VERIFIED
                         tags:
                           - descriptor:
                               code: INCLUSIONS
@@ -6848,6 +6924,7 @@ x-flows:
                                   name: Child Age Range for Free Stay
                                 value: 0-6
                       - id: Accommodation-3
+                        rating: 4.1 | 430
                         time:
                           label: ENABLE
                           timestamp: '2023-12-20T05:28:04.300Z'
@@ -6898,6 +6975,11 @@ x-flows:
                               mimetype: application/json
                               url: https://remote-terms-ABC.ondc.hotelbpp.com
                             cancellation_eligible: true
+                        creds:
+                          - type: Ministry Of Tourism
+                            issue_date: '2026-03-20T05:28:04.300Z'
+                            expiry_date: '2026-10-20T05:28:04.300Z'
+                            status: VERIFIED
                         tags:
                           - descriptor:
                               code: INCLUSIONS
@@ -8208,6 +8290,7 @@ x-flows:
                             value: 'false'
                     fulfillments:
                       - id: F1
+                        rating: 4.8 | 320
                         type: VISIT
                         agent:
                           person:
@@ -8330,6 +8413,7 @@ x-flows:
                       size_type: xs
                 providers:
                   - id: P1
+                    rating: 4.5 | 5000
                     time:
                       label: ENABLE
                       timestamp: '2023-12-20T05:28:04.300Z'
@@ -8513,6 +8597,11 @@ x-flows:
                         - url: https://remote-image-ABC-57.ondc.hotelbpp.com
                           size_type: xs
                           name: Water Sports & Activities
+                    creds:
+                      - type: Ministry Of Tourism
+                        issue_date: '2026-03-20T05:28:04.300Z'
+                        expiry_date: '2026-10-20T05:28:04.300Z'
+                        status: VERIFIED
                     locations:
                       - id: L1
                         gps: 12.889849, 78.006663
@@ -8522,7 +8611,7 @@ x-flows:
                         state:
                           name: Karnataka
                         area_code: '563139'
-                        rating: '5'
+                        rating: 5 | 996
                         country:
                           name: India
                     categories:
@@ -8599,6 +8688,7 @@ x-flows:
                         type: PART_PAYMENT
                     items:
                       - id: Accommodation-1
+                        rating: 4.3 | 1200
                         time:
                           label: ENABLE
                           timestamp: '2023-12-20T05:28:04.300Z'
@@ -8675,6 +8765,11 @@ x-flows:
                                 end: '2023-12-22T05:28:04.300Z'
                             cancellation_eligible: true
                         recommended: true
+                        creds:
+                          - type: Ministry Of Tourism
+                            issue_date: '2026-04-20T05:28:04.300Z'
+                            expiry_date: '2026-10-20T05:28:04.300Z'
+                            status: VERIFIED
                         tags:
                           - descriptor:
                               code: INCLUSIONS
@@ -8703,6 +8798,7 @@ x-flows:
                               - descriptor:
                                   code: BEACH_BEDS
                       - id: Accommodation-2
+                        rating: 4.6 | 850
                         time:
                           label: ENABLE
                           timestamp: '2023-12-20T05:28:04.300Z'
@@ -8710,6 +8806,7 @@ x-flows:
                           range:
                             start: '2023-12-20T05:28:04.300Z'
                             end: '2023-12-20T06:28:04.300Z'
+                        net_rate_allowed: true
                         descriptor:
                           name: Family Suite
                           code: SUITE
@@ -8758,6 +8855,13 @@ x-flows:
                                 start: '2023-12-20T05:28:04.300Z'
                                 end: '2023-12-22T05:28:04.300Z'
                             cancellation_eligible: true
+                        creds:
+                          - type: Ministry Of Tourism
+                            issue_date: '2026-03-20T05:28:04.300Z'
+                            expiry_date: '2026-10-20T05:28:04.300Z'
+                            status: VERIFIED
+                        convenience_terms:
+                          - discount_allowed: true
                         tags:
                           - descriptor:
                               code: INCLUSIONS
@@ -9383,6 +9487,7 @@ x-flows:
                                   name: Child Age Range for Free Stay
                                 value: 0-6
                       - id: Accommodation-3
+                        rating: 4.1 | 430
                         time:
                           label: ENABLE
                           timestamp: '2023-12-20T05:28:04.300Z'
@@ -9433,6 +9538,11 @@ x-flows:
                               mimetype: application/json
                               url: https://remote-terms-ABC.ondc.hotelbpp.com
                             cancellation_eligible: true
+                        creds:
+                          - type: Ministry Of Tourism
+                            issue_date: '2026-03-20T05:28:04.300Z'
+                            expiry_date: '2026-10-20T05:28:04.300Z'
+                            status: VERIFIED
                         tags:
                           - descriptor:
                               code: INCLUSIONS
@@ -10743,6 +10853,7 @@ x-flows:
                             value: 'false'
                     fulfillments:
                       - id: F1
+                        rating: 4.8 | 320
                         type: VISIT
                         agent:
                           person:
@@ -10866,6 +10977,7 @@ x-flows:
                       size_type: xs
                 providers:
                   - id: P1
+                    rating: 4.5 | 5000
                     time:
                       label: ENABLE
                       timestamp: '2023-12-20T05:28:04.300Z'
@@ -11049,6 +11161,11 @@ x-flows:
                         - url: https://remote-image-ABC-57.ondc.hotelbpp.com
                           size_type: xs
                           name: Water Sports & Activities
+                    creds:
+                      - type: Ministry Of Tourism
+                        issue_date: '2026-03-20T05:28:04.300Z'
+                        expiry_date: '2026-10-20T05:28:04.300Z'
+                        status: VERIFIED
                     locations:
                       - id: L1
                         gps: 12.889849, 78.006663
@@ -11058,7 +11175,7 @@ x-flows:
                         state:
                           name: Karnataka
                         area_code: '563139'
-                        rating: '5'
+                        rating: 5 | 996
                         country:
                           name: India
                     categories:
@@ -11135,6 +11252,7 @@ x-flows:
                         type: PART_PAYMENT
                     items:
                       - id: Accommodation-1
+                        rating: 4.3 | 1200
                         time:
                           label: ENABLE
                           timestamp: '2023-12-20T05:28:04.300Z'
@@ -11211,6 +11329,11 @@ x-flows:
                                 end: '2023-12-22T05:28:04.300Z'
                             cancellation_eligible: true
                         recommended: true
+                        creds:
+                          - type: Ministry Of Tourism
+                            issue_date: '2026-04-20T05:28:04.300Z'
+                            expiry_date: '2026-10-20T05:28:04.300Z'
+                            status: VERIFIED
                         tags:
                           - descriptor:
                               code: INCLUSIONS
@@ -11239,6 +11362,7 @@ x-flows:
                               - descriptor:
                                   code: BEACH_BEDS
                       - id: Accommodation-2
+                        rating: 4.6 | 850
                         time:
                           label: ENABLE
                           timestamp: '2023-12-20T05:28:04.300Z'
@@ -11246,6 +11370,7 @@ x-flows:
                           range:
                             start: '2023-12-20T05:28:04.300Z'
                             end: '2023-12-20T06:28:04.300Z'
+                        net_rate_allowed: true
                         descriptor:
                           name: Family Suite
                           code: SUITE
@@ -11294,6 +11419,13 @@ x-flows:
                                 start: '2023-12-20T05:28:04.300Z'
                                 end: '2023-12-22T05:28:04.300Z'
                             cancellation_eligible: true
+                        creds:
+                          - type: Ministry Of Tourism
+                            issue_date: '2026-03-20T05:28:04.300Z'
+                            expiry_date: '2026-10-20T05:28:04.300Z'
+                            status: VERIFIED
+                        convenience_terms:
+                          - discount_allowed: true
                         tags:
                           - descriptor:
                               code: INCLUSIONS
@@ -11919,6 +12051,7 @@ x-flows:
                                   name: Child Age Range for Free Stay
                                 value: 0-6
                       - id: Accommodation-3
+                        rating: 4.1 | 430
                         time:
                           label: ENABLE
                           timestamp: '2023-12-20T05:28:04.300Z'
@@ -11969,6 +12102,11 @@ x-flows:
                               mimetype: application/json
                               url: https://remote-terms-ABC.ondc.hotelbpp.com
                             cancellation_eligible: true
+                        creds:
+                          - type: Ministry Of Tourism
+                            issue_date: '2026-03-20T05:28:04.300Z'
+                            expiry_date: '2026-10-20T05:28:04.300Z'
+                            status: VERIFIED
                         tags:
                           - descriptor:
                               code: INCLUSIONS
@@ -13279,6 +13417,7 @@ x-flows:
                             value: 'false'
                     fulfillments:
                       - id: F1
+                        rating: 4.8 | 320
                         type: VISIT
                         agent:
                           person:
@@ -13324,6 +13463,2722 @@ x-flows:
                       - descriptor:
                           code: CURRENT_PAGE_NUMBER
                         value: '3'
+                      - descriptor:
+                          code: MAX_PAGE_NUMBER
+                        value: '3'
+                  - descriptor:
+                      code: BPP_TERMS
+                      name: BPP Terms of Engagement
+                    display: false
+                    list:
+                      - descriptor:
+                          code: BUYER_FINDER_FEES_PERCENTAGE
+                        value: '1'
+                      - descriptor:
+                          code: SETTLEMENT_WINDOW
+                        value: P30D
+                      - descriptor:
+                          code: SETTLEMENT_BASIS
+                        value: INVOICE_RECEIPT
+                      - descriptor:
+                          code: MANDATORY_ARBITRATION
+                        value: 'TRUE'
+                      - descriptor:
+                          code: COURT_JURISDICTION
+                        value: New Delhi
+                      - descriptor:
+                          code: STATIC_TERMS
+                        value: https://api.example-bpp.com/booking/terms
+  - summary: Hotel Booking - Seller App Pagination Flow(Auto Disabled)
+    steps:
+      - summary: Search for the hotels (city-based)
+        api: search
+        details:
+          - description: >-
+              By default, `auto` is set to `false`. The seller does not send
+              unsolicited `on_search` calls. Instead, the buyer controls
+              pagination by initiating subsequent `search` calls with the
+              `pagination_id` and page number.
+            mermaid: |-
+              sequenceDiagram
+                rect rgb(191, 223, 255)
+                Buyer Platform (BAP)->>Gateway (BG): search
+                Gateway (BG) ->> Buyer Platform (BAP): ACK
+                Gateway (BG)->>Registry: Lookup Seller Platforms (lookup)
+                Registry->>Gateway (BG): List of Seller Platforms (200 OK)
+                Gateway (BG)->>Seller Platform (BPP): search
+                Seller Platform (BPP)->>Gateway (BG) : ACK
+                end
+                Seller Platform (BPP)->>Buyer Platform (BAP): Publish Catalog of Seller 1 (on_search)
+                Buyer Platform (BAP)->>Seller Platform (BPP): ACK
+        reference: if any
+        example:
+          summary: search by city
+          description: search by city
+          value:
+            context:
+              domain: ONDC:TRV13
+              location:
+                country:
+                  code: IND
+                city:
+                  code: std:080
+              transaction_id: a9aaecca-10b7-4d19-b640-b047a7c62196
+              message_id: bb579fb8-cb82-4824-be12-fcbc405b6608
+              action: search
+              timestamp: '2023-12-20T05:23:03.443Z'
+              version: 2.0.1
+              bap_uri: https://ondc.hotelbap.com/
+              bap_id: ondc.hotelbap.com
+              ttl: PT30S
+            message:
+              intent:
+                category:
+                  descriptor:
+                    code: HOTEL
+                tags:
+                  - descriptor:
+                      name: BAP Terms of Engagement
+                      code: BAP_TERMS
+                    display: false
+                    list:
+                      - descriptor:
+                          code: BUYER_FINDER_FEES_PERCENTAGE
+                        value: '1'
+                      - descriptor:
+                          code: DELAY_INTEREST
+                        value: '5'
+                      - descriptor:
+                          code: STATIC_TERMS
+                        value: https://example-test-bap.com/static-terms.txt
+      - summary: Get a list of all the accommodations in that particular city
+        api: on_search
+        details:
+          - description: >-
+              Provider sends the catalog of all services that can be used for
+              hotel booking.
+            mermaid: |-
+              sequenceDiagram
+                Buyer Platform (BAP)->>Gateway (BG): search
+                Gateway (BG) ->> Buyer Platform (BAP): ACK
+                Gateway (BG)->>Registry: Lookup Seller Platforms (lookup)
+                Registry->>Gateway (BG): List of Seller Platforms (200 OK)
+                Gateway (BG)->>Seller Platform (BPP): search
+                Seller Platform (BPP)->>Gateway (BG) : ACK
+                rect rgb(191, 223, 255)
+                Seller Platform (BPP)->>Buyer Platform (BAP): Publish Catalog of Seller 1 (on_search)
+                Buyer Platform (BAP)->>Seller Platform (BPP): ACK
+                end
+        reference: if any
+        example:
+          value: *ref_16
+      - summary: >-
+          The Buyer App will initiate subsequent search requests with the
+          pagination_id and the current page number.
+        api: search
+        details:
+          - description: >-
+              The Buyer App will initiate subsequent search requests with the
+              pagination_id and the current page number.
+            mermaid: |-
+              sequenceDiagram
+                participant Buyer Platform (BAP)
+                participant Seller Platform (BPP)
+                rect rgb(191, 223, 255)
+                Buyer Platform (BAP)->>Seller Platform (BPP): search
+                Seller Platform (BPP)-->>Buyer Platform (BAP):ACK
+                end
+                Seller Platform (BPP)->>Buyer Platform (BAP):on_search
+                Buyer Platform (BAP)-->>Seller Platform (BPP): ACK
+        reference: if any
+        example:
+          summary: search by city
+          description: search by city
+          value:
+            context:
+              domain: ONDC:TRV13
+              location:
+                country:
+                  code: IND
+                city:
+                  code: std:080
+              transaction_id: a9aaecca-10b7-4d19-b640-b047a7c62196
+              message_id: 8d0d0d28-6229-446a-8b0e-2ed6f1916cf4
+              action: search
+              timestamp: '2023-12-20T05:23:03.443Z'
+              version: 2.0.1
+              bap_uri: https://ondc.hotelbap.com/
+              bap_id: ondc.hotelbap.com
+              bpp_uri: https://ondc.hotelbpp.com/
+              bpp_id: ondc.hotelbpp.com
+              ttl: PT30S
+            message:
+              intent:
+                category:
+                  descriptor:
+                    code: HOTEL
+                tags:
+                  - descriptor:
+                      code: PAGINATION
+                      name: Pagination
+                    display: true
+                    list:
+                      - descriptor:
+                          code: PAGINATION_ID
+                        value: P1
+                      - descriptor:
+                          code: CURRENT_PAGE_NUMBER
+                        value: '2'
+                  - descriptor:
+                      name: BAP Terms of Engagement
+                      code: BAP_TERMS
+                    display: false
+                    list:
+                      - descriptor:
+                          code: BUYER_FINDER_FEES_PERCENTAGE
+                        value: '1'
+                      - descriptor:
+                          code: DELAY_INTEREST
+                        value: '5'
+                      - descriptor:
+                          code: STATIC_TERMS
+                        value: https://example-test-bap.com/static-terms.txt
+      - summary: >-
+          Get a list of all the accommodations in that particular city based
+          upon pagination configuration
+        api: on_search
+        details:
+          - description: >-
+              Provider sends the catalog of all services that can be used for
+              hotel booking.
+            mermaid: |-
+              sequenceDiagram
+                participant Buyer Platform (BAP)
+                participant Seller Platform (BPP)
+                rect rgb(191, 223, 255)
+                Buyer Platform (BAP)->>Seller Platform (BPP): search
+                Seller Platform (BPP)-->>Buyer Platform (BAP):ACK
+                end
+                Seller Platform (BPP)->>Buyer Platform (BAP):on_search
+                Buyer Platform (BAP)-->>Seller Platform (BPP): ACK
+        reference: if any
+        example:
+          value:
+            context:
+              domain: ONDC:TRV13
+              location:
+                country:
+                  code: IND
+                city:
+                  code: std:080
+              transaction_id: a9aaecca-10b7-4d19-b640-b047a7c62196
+              message_id: 8d0d0d28-6229-446a-8b0e-2ed6f1916cf4
+              action: on_search
+              timestamp: '2023-12-20T05:28:04.300Z'
+              version: 2.0.1
+              bap_uri: https://ondc.hotelbap.com/
+              bap_id: ondc.hotelbap.com
+              bpp_uri: https://ondc.hotelbpp.com/
+              bpp_id: ondc.hotelbpp.com
+              ttl: PT30S
+            message:
+              catalog:
+                descriptor:
+                  name: ONDC Hotel Groups
+                  code: BPP Code
+                  short_desc: Hotel BPP ONDC
+                  long_desc: 'ONDC Hotel Groups is a Hotel Aggregator '
+                  images:
+                    - url: https://remote-image.ondc.hotelbpp.com
+                      size_type: xs
+                providers:
+                  - id: P1
+                    rating: 4.5 | 5000
+                    time:
+                      label: ENABLE
+                      timestamp: '2023-12-20T05:28:04.300Z'
+                    descriptor:
+                      name: ONDC Hotel Provider ABC
+                      code: Hotel
+                      short_desc: Hotel ABC ONDC is a renowned hotel provider in India
+                      long_desc: >-
+                        Hotel ABC ONDC Provider is equipped with a variety of
+                        on-site amenities to enhance the overall quality and
+                        enjoyment of your experience
+                      images:
+                        - url: https://remote-image-ABC.ondc.hotelbpp.com
+                          size_type: xs
+                          name: Upload Photos / Videos
+                        - url: https://remote-image-ABC-2.ondc.hotelbpp.com
+                          size_type: xs
+                          name: Cover Photo (Landscape)
+                        - url: https://remote-image-ABC-3.ondc.hotelbpp.com
+                          size_type: xs
+                          name: Photo Tags incl bathrooms and outside of rooms
+                        - url: https://remote-image-ABC-4.ondc.hotelbpp.com
+                          size_type: xs
+                          name: Assign Photos to Rooms
+                        - url: https://remote-image-ABC-5.ondc.hotelbpp.com
+                          size_type: xs
+                          name: Photo Tag Options/ Spaces
+                        - url: https://remote-image-ABC-6.ondc.hotelbpp.com
+                          size_type: xs
+                          name: Entrance
+                        - url: https://remote-image-ABC-7.ondc.hotelbpp.com
+                          size_type: xs
+                          name: Facade
+                        - url: https://remote-image-ABC-8.ondc.hotelbpp.com
+                          size_type: xs
+                          name: Garden
+                        - url: https://remote-image-ABC-9.ondc.hotelbpp.com
+                          size_type: xs
+                          name: Room
+                        - url: https://remote-image-ABC-10.ondc.hotelbpp.com
+                          size_type: xs
+                          name: Bathroom / Washroom
+                        - url: https://remote-image-ABC-11.ondc.hotelbpp.com
+                          size_type: xs
+                          name: Bathtub
+                        - url: https://remote-image-ABC-12.ondc.hotelbpp.com
+                          size_type: xs
+                          name: Jacuzzi
+                        - url: https://remote-image-ABC-13.ondc.hotelbpp.com
+                          size_type: xs
+                          name: Toiletries
+                        - url: https://remote-image-ABC-14.ondc.hotelbpp.com
+                          size_type: xs
+                          name: Balcony
+                        - url: https://remote-image-ABC-15.ondc.hotelbpp.com
+                          size_type: xs
+                          name: Dining Area
+                        - url: https://remote-image-ABC-16.ondc.hotelbpp.com
+                          size_type: xs
+                          name: Kitchen
+                        - url: https://remote-image-ABC-17.ondc.hotelbpp.com
+                          size_type: xs
+                          name: Living Area
+                        - url: https://remote-image-ABC-18.ondc.hotelbpp.com
+                          size_type: xs
+                          name: Lobby / Common Area
+                        - url: https://remote-image-ABC-19.ondc.hotelbpp.com
+                          size_type: xs
+                          name: Play Area / Game Room
+                        - url: https://remote-image-ABC-20.ondc.hotelbpp.com
+                          size_type: xs
+                          name: Private Pool
+                        - url: https://remote-image-ABC-21.ondc.hotelbpp.com
+                          size_type: xs
+                          name: Study Area
+                        - url: https://remote-image-ABC-22.ondc.hotelbpp.com
+                          size_type: xs
+                          name: View from Property / Room
+                        - url: https://remote-image-ABC-23.ondc.hotelbpp.com
+                          size_type: xs
+                          name: Bar
+                        - url: https://remote-image-ABC-24.ondc.hotelbpp.com
+                          size_type: xs
+                          name: Barbeque
+                        - url: https://remote-image-ABC-25.ondc.hotelbpp.com
+                          size_type: xs
+                          name: Bonfire
+                        - url: https://remote-image-ABC-26.ondc.hotelbpp.com
+                          size_type: xs
+                          name: Camp Site
+                        - url: https://remote-image-ABC-27.ondc.hotelbpp.com
+                          size_type: xs
+                          name: Restaurant / Cafe
+                        - url: https://remote-image-ABC-28.ondc.hotelbpp.com
+                          size_type: xs
+                          name: Beverage Menu
+                        - url: https://remote-image-ABC-29.ondc.hotelbpp.com
+                          size_type: xs
+                          name: Food Menu
+                        - url: https://remote-image-ABC-30.ondc.hotelbpp.com
+                          size_type: xs
+                          name: Driver Room
+                        - url: https://remote-image-ABC-31.ondc.hotelbpp.com
+                          size_type: xs
+                          name: Lounge
+                        - url: https://remote-image-ABC-32.ondc.hotelbpp.com
+                          size_type: xs
+                          name: Parking
+                        - url: https://remote-image-ABC-33.ondc.hotelbpp.com
+                          size_type: xs
+                          name: Activities & Experiences
+                        - url: https://remote-image-ABC-34.ondc.hotelbpp.com
+                          size_type: xs
+                          name: Banquet
+                        - url: https://remote-image-ABC-35.ondc.hotelbpp.com
+                          size_type: xs
+                          name: Business Center
+                        - url: https://remote-image-ABC-36.ondc.hotelbpp.com
+                          size_type: xs
+                          name: Clubhouse
+                        - url: https://remote-image-ABC-37.ondc.hotelbpp.com
+                          size_type: xs
+                          name: Coffee / Tea Facilities
+                        - url: https://remote-image-ABC-38.ondc.hotelbpp.com
+                          size_type: xs
+                          name: Conference Room
+                        - url: https://remote-image-ABC-39.ondc.hotelbpp.com
+                          size_type: xs
+                          name: EV Charging Station
+                        - url: https://remote-image-ABC-40.ondc.hotelbpp.com
+                          size_type: xs
+                          name: Fitness Centre / Gym
+                        - url: https://remote-image-ABC-41.ondc.hotelbpp.com
+                          size_type: xs
+                          name: Food & Drinks
+                        - url: https://remote-image-ABC-42.ondc.hotelbpp.com
+                          size_type: xs
+                          name: Golf Court
+                        - url: https://remote-image-ABC-43.ondc.hotelbpp.com
+                          size_type: xs
+                          name: Indoor Sports & Activities
+                        - url: https://remote-image-ABC-44.ondc.hotelbpp.com
+                          size_type: xs
+                          name: Kids Play Ground
+                        - url: https://remote-image-ABC-45.ondc.hotelbpp.com
+                          size_type: xs
+                          name: Kids' Club
+                        - url: https://remote-image-ABC-46.ondc.hotelbpp.com
+                          size_type: xs
+                          name: Lift / Elevator
+                        - url: https://remote-image-ABC-47.ondc.hotelbpp.com
+                          size_type: xs
+                          name: Nearby Landmark
+                        - url: https://remote-image-ABC-48.ondc.hotelbpp.com
+                          size_type: xs
+                          name: Nightclub
+                        - url: https://remote-image-ABC-49.ondc.hotelbpp.com
+                          size_type: xs
+                          name: Outdoor Sports & Activities
+                        - url: https://remote-image-ABC-50.ondc.hotelbpp.com
+                          size_type: xs
+                          name: Pet Facilities
+                        - url: https://remote-image-ABC-51.ondc.hotelbpp.com
+                          size_type: xs
+                          name: Reception
+                        - url: https://remote-image-ABC-52.ondc.hotelbpp.com
+                          size_type: xs
+                          name: Registration Certificate
+                        - url: https://remote-image-ABC-53.ondc.hotelbpp.com
+                          size_type: xs
+                          name: Spa
+                        - url: https://remote-image-ABC-54.ondc.hotelbpp.com
+                          size_type: xs
+                          name: Steam / Sauna
+                        - url: https://remote-image-ABC-55.ondc.hotelbpp.com
+                          size_type: xs
+                          name: Swimming Pool
+                        - url: https://remote-image-ABC-56.ondc.hotelbpp.com
+                          size_type: xs
+                          name: Terrace
+                        - url: https://remote-image-ABC-57.ondc.hotelbpp.com
+                          size_type: xs
+                          name: Water Sports & Activities
+                    creds:
+                      - type: Ministry Of Tourism
+                        issue_date: '2026-03-20T05:28:04.300Z'
+                        expiry_date: '2026-10-20T05:28:04.300Z'
+                        status: VERIFIED
+                    locations:
+                      - id: L1
+                        gps: 12.889849, 78.006663
+                        address: Flat 12B, Green Residency, 4th Cross, Indiranagar
+                        city:
+                          name: Bangalore
+                        state:
+                          name: Karnataka
+                        area_code: '563139'
+                        rating: 5 | 996
+                        country:
+                          name: India
+                    categories:
+                      - id: C1
+                        descriptor:
+                          code: VILLA
+                          name: Villa
+                      - id: C2
+                        descriptor:
+                          code: HOMESTAY
+                          name: Homestay
+                      - id: C3
+                        descriptor:
+                          code: COTTAGE
+                          name: Cottage
+                      - id: C4
+                        descriptor:
+                          code: APARTMENT
+                          name: Apartment
+                      - id: C5
+                        descriptor:
+                          code: APART_HOTEL
+                          name: Apart-Hotel
+                      - id: C6
+                        descriptor:
+                          code: HOSTEL
+                          name: Hostel
+                      - id: C7
+                        descriptor:
+                          code: BED_AND_BREAKFAST
+                          name: Bed and Breakfast
+                      - id: C8
+                        descriptor:
+                          code: FARMHOUSE
+                          name: Farmhouse
+                      - id: C9
+                        descriptor:
+                          code: CAMP
+                          name: Camp
+                      - id: C10
+                        descriptor:
+                          code: BEACH_HUT
+                          name: Beach Hut
+                      - id: C11
+                        descriptor:
+                          code: TREEHOUSE
+                          name: Treehouse
+                      - id: C12
+                        descriptor:
+                          code: DHARAMSHALA
+                          name: Dharamshala
+                      - id: C13
+                        descriptor:
+                          code: ASHRAM
+                          name: Ashram
+                      - id: C14
+                        descriptor:
+                          code: HOLIDAY_HOME
+                          name: Holiday Home
+                      - id: C15
+                        descriptor:
+                          code: RV
+                          name: RV (Recreational Vehicle)
+                      - id: C16
+                        descriptor:
+                          code: LUXURY_CAMPS
+                          name: Luxury Camps
+                    payments:
+                      - id: pymnt-1
+                        type: PRE_ORDER
+                      - id: pymnt-2
+                        type: ON_FULFILLMENT
+                      - id: pymnt-3
+                        type: PART_PAYMENT
+                    items:
+                      - id: Accommodation-1
+                        rating: 4.3 | 1200
+                        time:
+                          label: ENABLE
+                          timestamp: '2023-12-20T05:28:04.300Z'
+                        descriptor:
+                          name: Deluxe Room
+                          code: DELUXE
+                          additional_desc:
+                            url: >-
+                              https://remote-image-Acc-1-details.ondc.hotelbpp.com
+                            content_type: application/json
+                          images:
+                            - url: https://remote-image-Acc-1-1.ondc.hotelbpp.com
+                              size_type: xs
+                            - url: https://remote-image-Acc-1-2.ondc.hotelbpp.com
+                              size_type: xs
+                        price:
+                          currency: INR
+                          value: '2000.00'
+                          maximum_value: '3000.00'
+                        quantity:
+                          available:
+                            count: 12
+                          maximum:
+                            count: 4
+                        location_ids:
+                          - L1
+                        category_ids:
+                          - C1
+                        payment_ids:
+                          - pymnt-1
+                          - pymnt-2
+                          - pymnt-3
+                        add_ons:
+                          - id: B&B
+                            descriptor:
+                              name: Breakfast Included
+                              short_desc: Accommodation with breakfast included
+                            price:
+                              currency: INR
+                              value: '200.00'
+                              maximum_value: '300.00'
+                          - id: full-board
+                            descriptor:
+                              name: Full Board
+                              short_desc: >-
+                                Accommodation with all meals included
+                                (breakfast, lunch, and dinner)
+                            price:
+                              currency: INR
+                              value: '500.00'
+                              maximum_value: '700.00'
+                          - id: extra-bed-child
+                            descriptor:
+                              name: child bed
+                              short_desc: Accomodation with extra child bed
+                            price:
+                              currency: INR
+                              value: '200.00'
+                              maximum_value: '300.00'
+                          - id: extra-bed-adult
+                            descriptor:
+                              name: adult bed
+                              short_desc: Accomodation with extra adult bed
+                            price:
+                              currency: INR
+                              value: '300.00'
+                              maximum_value: '500.00'
+                        cancellation_terms:
+                          - cancellation_fee:
+                              percentage: '10'
+                            cancel_by:
+                              range:
+                                start: '2023-12-20T05:28:04.300Z'
+                                end: '2023-12-22T05:28:04.300Z'
+                            cancellation_eligible: true
+                        recommended: true
+                        creds:
+                          - type: Ministry Of Tourism
+                            issue_date: '2026-04-20T05:28:04.300Z'
+                            expiry_date: '2026-10-20T05:28:04.300Z'
+                            status: VERIFIED
+                        tags:
+                          - descriptor:
+                              code: INCLUSIONS
+                              name: Inclusions
+                            display: true
+                            list:
+                              - descriptor:
+                                  code: PATIO
+                              - descriptor:
+                                  code: LAWN
+                              - descriptor:
+                                  code: GARDEN
+                              - descriptor:
+                                  code: PICNIC_AREA
+                          - descriptor:
+                              code: EXCLUSIONS
+                              name: Exclusions
+                            display: true
+                            list:
+                              - descriptor:
+                                  code: OUTDOOR_FURNITURE
+                              - descriptor:
+                                  code: SUN_DECK
+                              - descriptor:
+                                  code: SUN_BEDS
+                              - descriptor:
+                                  code: BEACH_BEDS
+                      - id: Accommodation-2
+                        rating: 4.6 | 850
+                        time:
+                          label: ENABLE
+                          timestamp: '2023-12-20T05:28:04.300Z'
+                          duration: PT2H
+                          range:
+                            start: '2023-12-20T05:28:04.300Z'
+                            end: '2023-12-20T06:28:04.300Z'
+                        net_rate_allowed: true
+                        descriptor:
+                          name: Family Suite
+                          code: SUITE
+                          additional_desc:
+                            url: >-
+                              https://remote-image-Acc-2-details.ondc.hotelbpp.com
+                            content_type: application/json
+                          images:
+                            - url: https://remote-image-Acc-2-1.ondc.hotelbpp.com
+                              size_type: xs
+                            - url: https://remote-image-Acc-2-2.ondc.hotelbpp.com
+                              size_type: xs
+                        price:
+                          currency: INR
+                          value: '7000.00'
+                          maximum_value: '8000.00'
+                        quantity:
+                          available:
+                            count: 2
+                          maximum:
+                            count: 1
+                        location_ids:
+                          - L1
+                        category_ids:
+                          - C2
+                        payment_ids:
+                          - pymnt-1
+                        add_ons:
+                          - id: full-board
+                            descriptor:
+                              name: Full Board
+                              short_desc: >-
+                                Accommodation with all meals included
+                                (breakfast, lunch, and dinner)
+                            price:
+                              currency: INR
+                              value: '3000.00'
+                              maximum_value: '4000.00'
+                        cancellation_terms:
+                          - cancellation_fee:
+                              amount:
+                                currency: INR
+                                value: '100'
+                            cancel_by:
+                              range:
+                                start: '2023-12-20T05:28:04.300Z'
+                                end: '2023-12-22T05:28:04.300Z'
+                            cancellation_eligible: true
+                        creds:
+                          - type: Ministry Of Tourism
+                            issue_date: '2026-03-20T05:28:04.300Z'
+                            expiry_date: '2026-10-20T05:28:04.300Z'
+                            status: VERIFIED
+                        convenience_terms:
+                          - discount_allowed: true
+                        tags:
+                          - descriptor:
+                              code: INCLUSIONS
+                              name: Inclusions
+                            display: true
+                            list:
+                              - descriptor:
+                                  code: PATIO
+                              - descriptor:
+                                  code: LAWN
+                              - descriptor:
+                                  code: POOLSIDE_SIT_OUT
+                              - descriptor:
+                                  code: RESTAURANT
+                          - descriptor:
+                              code: EXCLUSIONS
+                              name: Exclusions
+                            display: true
+                            list:
+                              - descriptor:
+                                  code: BBQ_FACILITIES
+                              - descriptor:
+                                  code: SWIMMING_POOL
+                              - descriptor:
+                                  code: SUN_BEDS
+                              - descriptor:
+                                  code: BEACH_BEDS
+                          - descriptor:
+                              code: BEDROOM_DETAILS
+                              name: Bedroom Details
+                            display: true
+                            list:
+                              - descriptor:
+                                  code: BED_TYPES
+                                  name: Bed Type and Count
+                                value: KING
+                              - descriptor:
+                                  code: BED_COUNT
+                                  name: Bed Count
+                                value: '1'
+                              - descriptor:
+                                  code: EXTRA_BED_AVAILABLE
+                                  name: Extra Bed / Cot Availability
+                                value: 'true'
+                              - descriptor:
+                                  code: BASE_OCCUPANCY
+                                  name: Base (Ideal) Occupancy
+                                value: '1'
+                              - descriptor:
+                                  code: MAX_OCCUPANCY
+                                  name: Maximum Occupancy
+                                value: '3'
+                              - descriptor:
+                                  code: ADULT_OCCUPANCY
+                                  name: Adult Occupancy
+                                value: '2'
+                              - descriptor:
+                                  code: BASE_CHILDREN
+                                  name: Base Children (Free Stay)
+                                value: '1'
+                              - descriptor:
+                                  code: MAX_CHILDREN
+                                  name: Maximum Children
+                                value: '1'
+                              - descriptor:
+                                  code: ATTACHED_BATHROOM
+                                  name: Attached Bathroom
+                                value: 'true'
+                              - descriptor:
+                                  code: ATTACHED_BALCONY
+                                  name: Attached Balcony
+                                value: 'false'
+                              - descriptor:
+                                  code: ROOM_VIEW
+                                  name: Room View
+                                value: GARDEN
+                              - descriptor:
+                                  code: ROOM_SIZE
+                                  name: Room Size
+                                value: 320 sqft
+                              - descriptor:
+                                  code: FLOOR_LEVEL
+                                  name: Floor Level
+                                value: '2'
+                          - descriptor:
+                              code: BEDROOM_AMENITIES
+                              name: Bedroom Amenities
+                            display: true
+                            list:
+                              - descriptor:
+                                  code: KITCHEN
+                                  name: Kitchen / Kitchenette
+                                value: 'true'
+                              - descriptor:
+                                  code: POWER_BACKUP
+                                  name: Power Backup
+                                value: 'true'
+                              - descriptor:
+                                  code: CARETAKER
+                                  name: Caretaker
+                                value: 'true'
+                              - descriptor:
+                                  code: BATHTUB
+                                  name: Bathtub
+                                value: 'true'
+                              - descriptor:
+                                  code: HAIR_DRYER
+                                  name: Hairdryer
+                                value: 'true'
+                              - descriptor:
+                                  code: HOT_COLD_WATER
+                                  name: Hot & Cold Water
+                                value: 'true'
+                              - descriptor:
+                                  code: TOILETRIES
+                                  name: Toiletries
+                                value: 'true'
+                              - descriptor:
+                                  code: TOWELS
+                                  name: Towels
+                                value: 'true'
+                              - descriptor:
+                                  code: TV
+                                  name: TV
+                                value: 'true'
+                              - descriptor:
+                                  code: BALCONY
+                                  name: Balcony
+                                value: 'true'
+                              - descriptor:
+                                  code: PRIVATE_POOL
+                                  name: Private Pool
+                                value: 'true'
+                              - descriptor:
+                                  code: AIR_CONDITIONING
+                                  name: Air Conditioning
+                                value: 'true'
+                              - descriptor:
+                                  code: IRON
+                                  name: Iron / Ironing Board
+                                value: 'true'
+                              - descriptor:
+                                  code: MINERAL_WATER
+                                  name: Mineral Water
+                                value: 'true'
+                              - descriptor:
+                                  code: KETTLE
+                                  name: Kettle
+                                value: 'true'
+                              - descriptor:
+                                  code: WIFI
+                                  name: Wi-Fi
+                                value: 'true'
+                              - descriptor:
+                                  code: SAFE
+                                  name: Safe
+                                value: 'true'
+                              - descriptor:
+                                  code: BATHROOM
+                                  name: Bathroom
+                                value: 'true'
+                              - descriptor:
+                                  code: PEEP_HOLE
+                                  name: Peep Hole
+                                value: 'true'
+                              - descriptor:
+                                  code: LAN
+                                  name: LAN
+                                value: 'true'
+                              - descriptor:
+                                  code: CLOAK_ROOM
+                                  name: Cloak Room
+                                value: 'true'
+                              - descriptor:
+                                  code: SPECIALLY_ABLED_ASSISTANCE
+                                  name: Specially Abled Assistance
+                                value: 'true'
+                              - descriptor:
+                                  code: BUTLER_SERVICES
+                                  name: Butler Services
+                                value: 'true'
+                              - descriptor:
+                                  code: BALCONY_TERRACE
+                                  name: Balcony / Terrace
+                                value: 'true'
+                              - descriptor:
+                                  code: KIDS_MENU
+                                  name: Kid's Menu
+                                value: 'true'
+                              - descriptor:
+                                  code: INTERCONNECTED_ROOM
+                                  name: Interconnected Room
+                                value: 'true'
+                              - descriptor:
+                                  code: HEATER
+                                  name: Heater
+                                value: 'true'
+                              - descriptor:
+                                  code: HOUSEKEEPING
+                                  name: Housekeeping
+                                value: 'true'
+                              - descriptor:
+                                  code: IN_ROOM_DINING
+                                  name: In-Room Dining
+                                value: 'true'
+                              - descriptor:
+                                  code: LAUNDRY_SERVICE
+                                  name: Laundry Service
+                                value: 'true'
+                              - descriptor:
+                                  code: ROOM_SERVICE
+                                  name: Room Service
+                                value: 'true'
+                              - descriptor:
+                                  code: SMOKING_ROOM
+                                  name: Smoking Room
+                                value: 'true'
+                              - descriptor:
+                                  code: AIR_PURIFIER
+                                  name: Air Purifier
+                                value: 'true'
+                              - descriptor:
+                                  code: BIDET
+                                  name: Bidet
+                                value: 'true'
+                              - descriptor:
+                                  code: TOILET_WITH_GRAB_RAILS
+                                  name: Toilet with Grab Rails
+                                value: 'true'
+                              - descriptor:
+                                  code: CLOSET
+                                  name: Closet
+                                value: 'true'
+                              - descriptor:
+                                  code: BLACKOUT_CURTAINS
+                                  name: Blackout Curtains
+                                value: 'true'
+                              - descriptor:
+                                  code: CENTER_TABLE
+                                  name: Center Table
+                                value: 'true'
+                              - descriptor:
+                                  code: CHARGING_POINTS
+                                  name: Charging Points
+                                value: 'true'
+                              - descriptor:
+                                  code: COUCH
+                                  name: Couch
+                                value: 'true'
+                              - descriptor:
+                                  code: FIREPLACE
+                                  name: Fireplace
+                                value: 'true'
+                              - descriptor:
+                                  code: MINI_FRIDGE
+                                  name: Mini Fridge
+                                value: 'true'
+                              - descriptor:
+                                  code: SOFA
+                                  name: Sofa
+                                value: 'true'
+                              - descriptor:
+                                  code: TELEPHONE
+                                  name: Telephone
+                                value: 'true'
+                              - descriptor:
+                                  code: WORK_DESK
+                                  name: Work Desk
+                                value: 'true'
+                              - descriptor:
+                                  code: PILLOW_MENU
+                                  name: Pillow Menu
+                                value: 'true'
+                              - descriptor:
+                                  code: HYPOALLERGENIC_BEDDING
+                                  name: Hypoallergenic Bedding
+                                value: 'true'
+                              - descriptor:
+                                  code: SEATING_AREA
+                                  name: Seating Area
+                                value: 'true'
+                              - descriptor:
+                                  code: CHAIR
+                                  name: Chair
+                                value: 'true'
+                              - descriptor:
+                                  code: FIREPLACE_GUARDS
+                                  name: Fireplace Guards
+                                value: 'true'
+                              - descriptor:
+                                  code: JACUZZI
+                                  name: Jacuzzi
+                                value: 'true'
+                              - descriptor:
+                                  code: HOT_WATER_BAG
+                                  name: Hot Water Bag
+                                value: 'true'
+                              - descriptor:
+                                  code: CAKE
+                                  name: Cake
+                                value: 'true'
+                              - descriptor:
+                                  code: FRUIT_BASKET
+                                  name: Fruit Basket
+                                value: 'true'
+                              - descriptor:
+                                  code: MINI_BAR
+                                  name: Mini Bar
+                                value: 'true'
+                              - descriptor:
+                                  code: COFFEE_MACHINE
+                                  name: Coffee Machine
+                                value: 'true'
+                              - descriptor:
+                                  code: BLANKET
+                                  name: Blanket
+                                value: 'true'
+                              - descriptor:
+                                  code: LOCKABLE_CUPBOARDS
+                                  name: Cupboards with Locks
+                                value: 'true'
+                              - descriptor:
+                                  code: CHILD_SAFETY_SOCKET_COVERS
+                                  name: Child Safety Socket Covers
+                                value: 'true'
+                              - descriptor:
+                                  code: MOSQUITO_NET
+                                  name: Mosquito Net
+                                value: 'true'
+                              - descriptor:
+                                  code: NEWSPAPER
+                                  name: Newspaper
+                                value: 'true'
+                              - descriptor:
+                                  code: FAN
+                                  name: Fan
+                                value: 'true'
+                          - descriptor:
+                              code: BATHROOM_DETAILS
+                              name: Bathroom Details and Amenities
+                            display: true
+                            list:
+                              - descriptor:
+                                  code: BATHROOM_TYPE
+                                  name: Private / Shared Bathroom
+                                value: PRIVATE
+                              - descriptor:
+                                  code: POOL_BEACH_TOWELS
+                                  name: Pool / Beach Towels
+                                value: 'true'
+                              - descriptor:
+                                  code: BATHTUB
+                                  name: Bathtub
+                                value: 'true'
+                              - descriptor:
+                                  code: TOILETRIES
+                                  name: Toiletries
+                                value: 'true'
+                              - descriptor:
+                                  code: TOWELS
+                                  name: Towels
+                                value: 'true'
+                              - descriptor:
+                                  code: BATHROOM_PHONE
+                                  name: Bathroom Phone
+                                value: 'true'
+                              - descriptor:
+                                  code: BUBBLE_BATH
+                                  name: Bubble Bath
+                                value: 'true'
+                              - descriptor:
+                                  code: DENTAL_KIT
+                                  name: Dental Kit
+                                value: 'true'
+                              - descriptor:
+                                  code: GEYSER
+                                  name: Geyser / Water Heater
+                                value: 'true'
+                              - descriptor:
+                                  code: SLIPPERS
+                                  name: Slippers
+                                value: 'true'
+                              - descriptor:
+                                  code: SHOWER_CAP
+                                  name: Shower Cap
+                                value: 'true'
+                              - descriptor:
+                                  code: HAMMAM
+                                  name: Hammam
+                                value: 'true'
+                              - descriptor:
+                                  code: BATHROBES
+                                  name: Bathrobes
+                                value: 'true'
+                              - descriptor:
+                                  code: WESTERN_TOILET
+                                  name: Western Toilet Seat
+                                value: 'true'
+                              - descriptor:
+                                  code: SHOWER_CUBICLE
+                                  name: Shower Cubicle
+                                value: 'true'
+                              - descriptor:
+                                  code: WEIGHING_SCALE
+                                  name: Weighing Scale
+                                value: 'true'
+                              - descriptor:
+                                  code: SHAVING_MIRROR
+                                  name: Shaving Mirror
+                                value: 'true'
+                              - descriptor:
+                                  code: SEWING_KIT
+                                  name: Sewing Kit
+                                value: 'true'
+                              - descriptor:
+                                  code: BIDET
+                                  name: Bidet
+                                value: 'true'
+                              - descriptor:
+                                  code: TOILET_WITH_GRAB_RAILS
+                                  name: Toilet with Grab Rails
+                                value: 'true'
+                              - descriptor:
+                                  code: WASHING_MACHINE
+                                  name: Washing Machine
+                                value: 'true'
+                              - descriptor:
+                                  code: JACUZZI
+                                  name: Jacuzzi
+                                value: 'true'
+                          - descriptor:
+                              code: LIVING_ROOM_DETAILS
+                              name: Living Room Details
+                            display: true
+                            list:
+                              - descriptor:
+                                  code: NAME
+                                  name: Room Name
+                                value: Main Hall
+                              - descriptor:
+                                  code: TYPE
+                                  name: Private / Shared
+                                value: PRIVATE
+                              - descriptor:
+                                  code: SLEEPING_ARRANGEMENT
+                                  name: Sleeping Arrangement
+                                value: SOFA_BED:1
+                              - descriptor:
+                                  code: OCCUPANCY
+                                  name: Occupancy
+                                value: '2'
+                              - descriptor:
+                                  code: ATTACHED_BATHROOM
+                                  name: Attached Bathroom
+                                value: 'false'
+                              - descriptor:
+                                  code: ATTACHED_BALCONY
+                                  name: Attached Balcony
+                                value: 'true'
+                              - descriptor:
+                                  code: DESCRIPTION
+                                  name: Room Description
+                                value: Bright hall opening onto the garden.
+                              - descriptor:
+                                  code: ROOM_VIEW
+                                  name: Room View
+                                value: GARDEN
+                              - descriptor:
+                                  code: ROOM_SIZE
+                                  name: Room Size
+                                value: '400'
+                              - descriptor:
+                                  code: FLOOR_LEVEL
+                                  name: Floor Level
+                                value: '0'
+                          - descriptor:
+                              code: LIVING_ROOM_AMENITIES
+                              name: Living Room Amenities
+                            display: true
+                            list:
+                              - descriptor:
+                                  code: LAN
+                                  name: LAN
+                                value: 'true'
+                              - descriptor:
+                                  code: REFRIGERATOR
+                                  name: Refrigerator
+                                value: 'true'
+                              - descriptor:
+                                  code: POWER_BACKUP
+                                  name: Power Backup
+                                value: 'true'
+                              - descriptor:
+                                  code: CARETAKER
+                                  name: Caretaker
+                                value: 'true'
+                              - descriptor:
+                                  code: KIDS_PLAY_AREA
+                                  name: Kids' Play Area
+                                value: 'true'
+                              - descriptor:
+                                  code: TV
+                                  name: TV
+                                value: 'true'
+                              - descriptor:
+                                  code: BALCONY
+                                  name: Balcony
+                                value: 'true'
+                              - descriptor:
+                                  code: BALCONY_TERRACE
+                                  name: Balcony / Terrace
+                                value: 'true'
+                              - descriptor:
+                                  code: BANQUET
+                                  name: Banquet
+                                value: 'true'
+                              - descriptor:
+                                  code: CARBON_MONOXIDE_DETECTOR
+                                  name: Carbon Monoxide Detector
+                                value: 'true'
+                              - descriptor:
+                                  code: YOGA
+                                  name: Yoga
+                                value: 'true'
+                              - descriptor:
+                                  code: INDOOR_GAMES
+                                  name: Indoor Games
+                                value: 'true'
+                              - descriptor:
+                                  code: INDOOR_GAMES_ROOM
+                                  name: Indoor Games Room
+                                value: 'true'
+                              - descriptor:
+                                  code: HEATER
+                                  name: Heater
+                                value: 'true'
+                              - descriptor:
+                                  code: HOUSEKEEPING
+                                  name: Housekeeping
+                                value: 'true'
+                              - descriptor:
+                                  code: AIR_PURIFIER
+                                  name: Air Purifier
+                                value: 'true'
+                              - descriptor:
+                                  code: ENSUITE_BATHROOM
+                                  name: Ensuite Bathroom / Common Bay
+                                value: 'true'
+                              - descriptor:
+                                  code: CENTER_TABLE
+                                  name: Center Table
+                                value: 'true'
+                              - descriptor:
+                                  code: COUCH
+                                  name: Couch
+                                value: 'true'
+                              - descriptor:
+                                  code: DINING_TABLE
+                                  name: Dining Table
+                                value: 'true'
+                              - descriptor:
+                                  code: SOFA
+                                  name: Sofa
+                                value: 'true'
+                              - descriptor:
+                                  code: DINING_AREA
+                                  name: Dining Area
+                                value: 'true'
+                              - descriptor:
+                                  code: SEATING_AREA
+                                  name: Seating Area
+                                value: 'true'
+                              - descriptor:
+                                  code: FIREPLACE_GUARDS
+                                  name: Fireplace Guards
+                                value: 'true'
+                              - descriptor:
+                                  code: SOUND_SPEAKERS
+                                  name: Sound Speakers
+                                value: 'true'
+                              - descriptor:
+                                  code: FAN
+                                  name: Fan
+                                value: 'true'
+                          - descriptor:
+                              code: MEALS
+                              name: Meals
+                            display: true
+                            list:
+                              - descriptor:
+                                  code: COMPLIMENTARY_MEALS
+                                  name: >-
+                                    Complimentary Meals Included in Nightly
+                                    Price
+                                value: 'true'
+                              - descriptor:
+                                  code: BREAKFAST
+                                  name: Breakfast
+                                value: 'true'
+                              - descriptor:
+                                  code: LUNCH
+                                  name: Lunch
+                                value: 'false'
+                              - descriptor:
+                                  code: DINNER
+                                  name: Dinner
+                                value: 'false'
+                          - descriptor:
+                              code: EXTRA_CHARGES
+                              name: Extra Charges
+                            display: true
+                            list:
+                              - descriptor:
+                                  code: EXTRA_ADULT_CHARGE
+                                  name: Extra Adult Charge (18 yrs & above)
+                                value: '1200.00'
+                              - descriptor:
+                                  code: CHILD_CHARGE
+                                  name: Charges for Child (7-17 yrs)
+                                value: '800.00'
+                              - descriptor:
+                                  code: FREE_CHILD_AGE_RANGE
+                                  name: Child Age Range for Free Stay
+                                value: 0-6
+                      - id: Accommodation-3
+                        rating: 4.1 | 430
+                        time:
+                          label: ENABLE
+                          timestamp: '2023-12-20T05:28:04.300Z'
+                          duration: PT2H
+                          range:
+                            start: '2023-12-20T05:28:04.300Z'
+                            end: '2023-12-20T06:28:04.300Z'
+                        descriptor:
+                          name: Family Suite
+                          code: SUITE
+                          additional_desc:
+                            url: >-
+                              https://remote-image-Acc-2-details.ondc.hotelbpp.com
+                            content_type: application/json
+                          images:
+                            - url: https://remote-image-Acc-2-1.ondc.hotelbpp.com
+                              size_type: xs
+                            - url: https://remote-image-Acc-2-2.ondc.hotelbpp.com
+                              size_type: xs
+                        price:
+                          currency: INR
+                          value: '6000.00'
+                          maximum_value: '8000.00'
+                        quantity:
+                          available:
+                            count: 2
+                          maximum:
+                            count: 1
+                        location_ids:
+                          - L1
+                        category_ids:
+                          - C3
+                        payment_ids:
+                          - pymnt-1
+                        add_ons:
+                          - id: full-board
+                            descriptor:
+                              name: Full Board
+                              short_desc: >-
+                                Accommodation with all meals included
+                                (breakfast, lunch, and dinner)
+                            price:
+                              currency: INR
+                              value: '3000.00'
+                              maximum_value: '4000.00'
+                        cancellation_terms:
+                          - external_ref:
+                              mimetype: application/json
+                              url: https://remote-terms-ABC.ondc.hotelbpp.com
+                            cancellation_eligible: true
+                        creds:
+                          - type: Ministry Of Tourism
+                            issue_date: '2026-03-20T05:28:04.300Z'
+                            expiry_date: '2026-10-20T05:28:04.300Z'
+                            status: VERIFIED
+                        tags:
+                          - descriptor:
+                              code: INCLUSIONS
+                              name: Inclusions
+                            display: true
+                            list:
+                              - descriptor:
+                                  code: PATIO
+                              - descriptor:
+                                  code: LAWN
+                              - descriptor:
+                                  code: POOLSIDE_SIT_OUT
+                              - descriptor:
+                                  code: RESTAURANT
+                          - descriptor:
+                              code: EXCLUSIONS
+                              name: Exclusions
+                            display: true
+                            list:
+                              - descriptor:
+                                  code: BBQ_FACILITIES
+                              - descriptor:
+                                  code: SWIMMING_POOL
+                              - descriptor:
+                                  code: SUN_BEDS
+                              - descriptor:
+                                  code: BEACH_BEDS
+                        recommended: true
+                    tags:
+                      - descriptor:
+                          code: INCLUSIONS
+                          name: Inclusions
+                        display: true
+                        list:
+                          - descriptor:
+                              code: FREE_TOILETRIES
+                          - descriptor:
+                              code: IRONING_FACILITIES
+                          - descriptor:
+                              code: LAN
+                          - descriptor:
+                              code: HAIR_DRYER
+                      - descriptor:
+                          code: EXCLUSIONS
+                          name: Exclusions
+                        display: true
+                        list:
+                          - descriptor:
+                              code: MICROWAVE
+                          - descriptor:
+                              code: REFRIGERATOR
+                          - descriptor:
+                              code: WASHING_MACHINE
+                          - descriptor:
+                              code: COOKING_APPLIANCES
+                      - descriptor:
+                          code: PROPERTY_INFO
+                          name: Property Information
+                        display: true
+                        list:
+                          - descriptor:
+                              code: BUILT_YEAR
+                              name: Property Built In
+                            value: '2015'
+                          - descriptor:
+                              code: ACCEPTING_BOOKINGS_SINCE
+                              name: Accepting Bookings Since
+                            value: '2018-04-01'
+                          - descriptor:
+                              code: HOSTING_TYPE
+                              name: Hosting Type
+                            value: INDIVIDUAL
+                          - descriptor:
+                              code: HOST_LIVES_ON_PROPERTY
+                              name: Host Lives at the Property
+                            value: 'true'
+                          - descriptor:
+                              code: EMAIL
+                              name: Email ID
+                            value: stay@example.com
+                          - descriptor:
+                              code: MOBILE_NUMBER
+                              name: Mobile Number
+                            value: '+919876543210'
+                          - descriptor:
+                              code: WHATSAPP_NUMBER
+                              name: WhatsApp Number
+                            value: '+919876543210'
+                          - descriptor:
+                              code: LANDLINE_NUMBER
+                              name: Landline Number
+                            value: '+911123456789'
+                      - descriptor:
+                          code: MANDATORY_AMENITIES
+                          name: Mandatory Amenities
+                        display: true
+                        list:
+                          - descriptor:
+                              code: AIR_CONDITIONING
+                              name: Air Conditioning
+                            value: 'true'
+                          - descriptor:
+                              code: PARKING
+                              name: Parking
+                            value: 'true'
+                          - descriptor:
+                              code: ROOM_SERVICE
+                              name: Room Service
+                            value: 'true'
+                          - descriptor:
+                              code: SWIMMING_POOL
+                              name: Swimming Pool
+                            value: 'false'
+                          - descriptor:
+                              code: WI_FI
+                              name: Wi-Fi
+                            value: 'true'
+                          - descriptor:
+                              code: RECEPTION
+                              name: Reception
+                            value: 'true'
+                          - descriptor:
+                              code: BAR
+                              name: Bar
+                            value: 'false'
+                          - descriptor:
+                              code: RESTAURANT
+                              name: Restaurant
+                            value: 'true'
+                          - descriptor:
+                              code: LUGGAGE_ASSISTANCE
+                              name: Luggage Assistance
+                            value: 'true'
+                          - descriptor:
+                              code: WHEELCHAIR
+                              name: Wheelchair
+                            value: 'true'
+                          - descriptor:
+                              code: GYM_FITNESS_CENTRE
+                              name: Gym / Fitness Centre
+                            value: 'true'
+                          - descriptor:
+                              code: CCTV
+                              name: CCTV
+                            value: 'true'
+                          - descriptor:
+                              code: AIRPORT_TRANSFERS
+                              name: Airport Transfers
+                            value: 'true'
+                          - descriptor:
+                              code: ELEVATOR_LIFT
+                              name: Elevator / Lift
+                            value: 'true'
+                          - descriptor:
+                              code: HOUSEKEEPING
+                              name: Housekeeping
+                            value: 'true'
+                          - descriptor:
+                              code: KITCHEN_KITCHENETTE
+                              name: Kitchen / Kitchenette
+                            value: 'true'
+                          - descriptor:
+                              code: POWER_BACKUP
+                              name: Power Backup
+                            value: 'true'
+                          - descriptor:
+                              code: CARETAKER
+                              name: Caretaker
+                            value: 'false'
+                          - descriptor:
+                              code: SPA
+                              name: Spa
+                            value: 'false'
+                          - descriptor:
+                              code: KIDS_PLAY_AREA
+                              name: Kids' Play Area
+                            value: 'false'
+                      - descriptor:
+                          code: GENERAL_SERVICES
+                          name: General Services
+                        display: true
+                        list:
+                          - descriptor:
+                              code: LAUNDRY
+                              name: Laundry
+                            value: 'true'
+                          - descriptor:
+                              code: NEWSPAPER
+                              name: Newspaper
+                            value: 'true'
+                          - descriptor:
+                              code: FIRST_AID_SERVICES
+                              name: First-Aid Services
+                            value: 'true'
+                          - descriptor:
+                              code: LOBBY_LOUNGE
+                              name: Lobby Lounge
+                            value: 'true'
+                          - descriptor:
+                              code: CONCIERGE
+                              name: Concierge
+                            value: 'true'
+                          - descriptor:
+                              code: MULTILINGUAL_STAFF
+                              name: Multilingual Staff
+                            value: 'true'
+                          - descriptor:
+                              code: CLOAK_ROOM
+                              name: Cloak Room
+                            value: 'true'
+                          - descriptor:
+                              code: SPECIALLY_ABLED_ASSISTANCE
+                              name: Specially Abled Assistance
+                            value: 'true'
+                          - descriptor:
+                              code: BUTLER_SERVICES
+                              name: Butler Services
+                            value: 'true'
+                          - descriptor:
+                              code: MEDICAL_CENTRE_WITHIN_PREMISE
+                              name: Medical Centre (Within Premise)
+                            value: 'true'
+                          - descriptor:
+                              code: POOL_BEACH_TOWELS
+                              name: Pool / Beach Towels
+                            value: 'true'
+                      - descriptor:
+                          code: SECURITY
+                          name: Security
+                        display: true
+                        list:
+                          - descriptor:
+                              code: SMOKE_DETECTOR
+                              name: Smoke Detector
+                            value: 'true'
+                          - descriptor:
+                              code: FIRE_EXTINGUISHERS
+                              name: Fire Extinguishers
+                            value: 'true'
+                          - descriptor:
+                              code: SECURITY_ALARMS
+                              name: Security Alarms
+                            value: 'true'
+                          - descriptor:
+                              code: SECURITY_GUARD
+                              name: Security Guard
+                            value: 'true'
+                          - descriptor:
+                              code: CARBON_MONOXIDE_DETECTOR
+                              name: Carbon Monoxide Detector
+                            value: 'true'
+                          - descriptor:
+                              code: DOOR_EYE
+                              name: Door-Eye
+                            value: 'true'
+                          - descriptor:
+                              code: DOOR_CHAIN
+                              name: Door Chain
+                            value: 'true'
+                      - descriptor:
+                          code: BASIC_FACILITIES
+                          name: Basic Facilities
+                        display: true
+                        list:
+                          - descriptor:
+                              code: LAN
+                              name: LAN
+                            value: 'true'
+                          - descriptor:
+                              code: REFRIGERATOR
+                              name: Refrigerator
+                            value: 'true'
+                          - descriptor:
+                              code: UMBRELLAS
+                              name: Umbrellas
+                            value: 'true'
+                          - descriptor:
+                              code: WASHING_MACHINE
+                              name: Washing Machine
+                            value: 'true'
+                          - descriptor:
+                              code: LAUNDROMAT
+                              name: Laundromat
+                            value: 'true'
+                          - descriptor:
+                              code: EV_CHARGING_STATION
+                              name: EV Charging Station
+                            value: 'true'
+                          - descriptor:
+                              code: DRIVERS_ACCOMMODATION
+                              name: Driver's Accommodation
+                            value: 'true'
+                          - descriptor:
+                              code: GROCERY_PURCHASE
+                              name: Grocery Purchase
+                            value: 'true'
+                          - descriptor:
+                              code: UTENSIL_CLEANING
+                              name: Utensil Cleaning
+                            value: 'true'
+                      - descriptor:
+                          code: OUTDOOR_SPORTS_AND_ACTIVITIES
+                          name: Outdoor Sports & Activities
+                        display: true
+                        list:
+                          - descriptor:
+                              code: OUTDOOR_SPORTS
+                              name: Outdoor Sports
+                            value: 'true'
+                          - descriptor:
+                              code: CYCLING
+                              name: Cycling
+                            value: 'true'
+                          - descriptor:
+                              code: ROCK_CLIMBING
+                              name: Rock Climbing
+                            value: 'true'
+                          - descriptor:
+                              code: ZIPLINING
+                              name: Ziplining
+                            value: 'true'
+                          - descriptor:
+                              code: ARCHERY
+                              name: Archery
+                            value: 'true'
+                          - descriptor:
+                              code: TENNIS
+                              name: Tennis
+                            value: 'true'
+                          - descriptor:
+                              code: BASKETBALL_COURT
+                              name: Basketball Court
+                            value: 'true'
+                          - descriptor:
+                              code: CRICKET
+                              name: Cricket
+                            value: 'true'
+                          - descriptor:
+                              code: BADMINTON
+                              name: Badminton
+                            value: 'true'
+                          - descriptor:
+                              code: VOLLEYBALL
+                              name: Volleyball
+                            value: 'true'
+                          - descriptor:
+                              code: HIGH_ROPE_COURSE
+                              name: High Rope Course
+                            value: 'true'
+                          - descriptor:
+                              code: PAINTBALL
+                              name: Paintball
+                            value: 'true'
+                          - descriptor:
+                              code: PARAGLIDING
+                              name: Paragliding
+                            value: 'true'
+                          - descriptor:
+                              code: CAMPING
+                              name: Camping
+                            value: 'true'
+                          - descriptor:
+                              code: HOT_AIR_BALLOON_RIDE
+                              name: Hot Air Balloon Ride
+                            value: 'true'
+                          - descriptor:
+                              code: AIR_RIFLE_SHOOTING
+                              name: Air Rifle Shooting
+                            value: 'true'
+                          - descriptor:
+                              code: FOOTBALL_SOCCER
+                              name: Football / Soccer
+                            value: 'true'
+                          - descriptor:
+                              code: PICKLEBALL
+                              name: Pickleball
+                            value: 'true'
+                          - descriptor:
+                              code: ATV_BUGGY_RIDE
+                              name: ATV / Buggy Ride
+                            value: 'true'
+                          - descriptor:
+                              code: ZORBING
+                              name: Zorbing
+                            value: 'true'
+                          - descriptor:
+                              code: WALL_CLIMBING
+                              name: Wall Climbing
+                            value: 'true'
+                          - descriptor:
+                              code: BUNGEE_JUMPING
+                              name: Bungee Jumping
+                            value: 'true'
+                          - descriptor:
+                              code: BEACH_VOLLEYBALL_FOOTBALL
+                              name: Beach Volleyball / Football
+                            value: 'true'
+                          - descriptor:
+                              code: GOLF_SIMULATOR
+                              name: Golf Simulator
+                            value: 'true'
+                          - descriptor:
+                              code: RAPPELLING
+                              name: Rappelling
+                            value: 'true'
+                      - descriptor:
+                          code: COMMON_AREAS
+                          name: Common Areas
+                        display: true
+                        list:
+                          - descriptor:
+                              code: BALCONY_TERRACE
+                              name: Balcony / Terrace
+                            value: 'true'
+                          - descriptor:
+                              code: GARDEN
+                              name: Garden
+                            value: 'true'
+                          - descriptor:
+                              code: LOUNGE
+                              name: Lounge
+                            value: 'true'
+                          - descriptor:
+                              code: SUN_DECK
+                              name: Sun Deck
+                            value: 'true'
+                          - descriptor:
+                              code: LIVING_ROOM
+                              name: Living Room
+                            value: 'true'
+                          - descriptor:
+                              code: OUTDOOR_FURNITURE
+                              name: Outdoor Furniture
+                            value: 'true'
+                      - descriptor:
+                          code: FOOD_AND_DRINK
+                          name: Food & Drink
+                        display: true
+                        list:
+                          - descriptor:
+                              code: BARBEQUE
+                              name: Barbeque
+                            value: 'true'
+                          - descriptor:
+                              code: DINING_AREA
+                              name: Dining Area
+                            value: 'true'
+                          - descriptor:
+                              code: KIDS_MENU
+                              name: Kid's Menu
+                            value: 'true'
+                          - descriptor:
+                              code: BREAKFAST
+                              name: Breakfast
+                            value: 'true'
+                          - descriptor:
+                              code: FOOD_OPTIONS_AVAILABLE
+                              name: Food Options Available
+                            value: 'true'
+                          - descriptor:
+                              code: INDIAN_CHEF
+                              name: Indian Chef
+                            value: 'true'
+                          - descriptor:
+                              code: COOK_SERVICE
+                              name: Cook Service
+                            value: 'true'
+                      - descriptor:
+                          code: BUSINESS_CENTRE_AND_CONFERENCES
+                          name: Business Centre & Conferences
+                        display: true
+                        list:
+                          - descriptor:
+                              code: BANQUET
+                              name: Banquet
+                            value: 'true'
+                          - descriptor:
+                              code: CONFERENCE_ROOM
+                              name: Conference Room
+                            value: 'true'
+                          - descriptor:
+                              code: PHOTOCOPYING
+                              name: Photocopying
+                            value: 'true'
+                          - descriptor:
+                              code: PRINTER
+                              name: Printer
+                            value: 'true'
+                      - descriptor:
+                          code: TRANSFERS
+                          name: Transfers
+                        display: true
+                        list:
+                          - descriptor:
+                              code: PICKUP_DROP
+                              name: Pickup / Drop
+                            value: 'true'
+                          - descriptor:
+                              code: SHUTTLE_SERVICE
+                              name: Shuttle Service
+                            value: 'true'
+                          - descriptor:
+                              code: RAILWAY_STATION_TRANSFERS
+                              name: Railway Station Transfers
+                            value: 'true'
+                          - descriptor:
+                              code: BUS_STATION_TRANSFERS
+                              name: Bus Station Transfers
+                            value: 'true'
+                      - descriptor:
+                          code: ENTERTAINMENT
+                          name: Entertainment
+                        display: true
+                        list:
+                          - descriptor:
+                              code: EVENTS
+                              name: Events
+                            value: 'true'
+                          - descriptor:
+                              code: MOVIE_ROOM
+                              name: Movie Room
+                            value: 'true'
+                          - descriptor:
+                              code: MUSIC_SYSTEM
+                              name: Music System
+                            value: 'true'
+                      - descriptor:
+                          code: SHOPPING
+                          name: Shopping
+                        display: true
+                        list:
+                          - descriptor:
+                              code: GROCERY_SUPERMARKET_WITHIN_PREMISE
+                              name: Grocery / Supermarket (Within Premise)
+                            value: 'true'
+                      - descriptor:
+                          code: MEDIA_AND_TECHNOLOGY
+                          name: Media & Technology
+                        display: true
+                        list:
+                          - descriptor:
+                              code: TV
+                              name: TV
+                            value: 'true'
+                      - descriptor:
+                          code: FAMILY_AND_KIDS
+                          name: Family & Kids
+                        display: true
+                        list:
+                          - descriptor:
+                              code: KIDS_CLUB
+                              name: Kids' Club
+                            value: 'true'
+                          - descriptor:
+                              code: BABYSITTING
+                              name: Babysitting
+                            value: 'true'
+                          - descriptor:
+                              code: CRIB
+                              name: Crib
+                            value: 'true'
+                      - descriptor:
+                          code: PET_ESSENTIALS
+                          name: Pet Essentials
+                        display: true
+                        list:
+                          - descriptor:
+                              code: PET_BOWLS
+                              name: Pet Bowls
+                            value: 'true'
+                          - descriptor:
+                              code: PET_BASKETS
+                              name: Pet Baskets
+                            value: 'true'
+                      - descriptor:
+                          code: SPA_AND_WELLNESS
+                          name: Spa & Wellness
+                        display: true
+                        list:
+                          - descriptor:
+                              code: MASSAGE
+                              name: Massage
+                            value: 'true'
+                          - descriptor:
+                              code: SALON
+                              name: Salon
+                            value: 'true'
+                          - descriptor:
+                              code: STEAM_AND_SAUNA
+                              name: Steam and Sauna
+                            value: 'true'
+                          - descriptor:
+                              code: JACUZZI
+                              name: Jacuzzi
+                            value: 'true'
+                          - descriptor:
+                              code: YOGA
+                              name: Yoga
+                            value: 'true'
+                          - descriptor:
+                              code: HOT_SPRING_BATH
+                              name: Hot Spring Bath
+                            value: 'true'
+                          - descriptor:
+                              code: AYURVEDIC_TREATMENT
+                              name: Ayurvedic Treatment
+                            value: 'true'
+                      - descriptor:
+                          code: ACCESSIBILITY
+                          name: Accessibility
+                        display: true
+                        list:
+                          - descriptor:
+                              code: AUDITORY_GUIDANCE
+                              name: Auditory Guidance
+                            value: 'true'
+                          - descriptor:
+                              code: VISUAL_AIDS_BRAILLE
+                              name: Visual Aids (Braille)
+                            value: 'true'
+                          - descriptor:
+                              code: VISUAL_AIDS_TACTILE_SIGNS
+                              name: Visual Aids (Tactile Signs)
+                            value: 'true'
+                          - descriptor:
+                              code: RAMP
+                              name: Ramp
+                            value: 'true'
+                          - descriptor:
+                              code: STEP_FREE_ENTRANCE
+                              name: Step-Free Entrance
+                            value: 'true'
+                          - descriptor:
+                              code: DESIGNATED_ACCESSIBLE_PARKING
+                              name: Designated Accessible Parking
+                            value: 'true'
+                          - descriptor:
+                              code: WIDE_PATHWAYS
+                              name: Wide Pathways
+                            value: 'true'
+                          - descriptor:
+                              code: TOILET_WITH_GRAB_RAILS
+                              name: Toilet with Grab Rails
+                            value: 'true'
+                          - descriptor:
+                              code: RAISED_TOILET
+                              name: Raised Toilet
+                            value: 'true'
+                          - descriptor:
+                              code: LOWERED_SINK
+                              name: Lowered Sink
+                            value: 'true'
+                          - descriptor:
+                              code: BATHROOM_EMERGENCY_CORD
+                              name: Bathroom Emergency Cord
+                            value: 'true'
+                      - descriptor:
+                          code: WATER_SPORTS
+                          name: Water Sports & Activities
+                        display: true
+                        list:
+                          - descriptor:
+                              code: WATER_SPORTS
+                              name: Water Sports
+                            value: 'true'
+                          - descriptor:
+                              code: WATER_PARK
+                              name: Water Park
+                            value: 'true'
+                          - descriptor:
+                              code: SCUBA_DIVING
+                              name: Scuba Diving
+                            value: 'true'
+                          - descriptor:
+                              code: JET_SKIING
+                              name: Jet Skiing
+                            value: 'true'
+                          - descriptor:
+                              code: PADDLE_BOARDING
+                              name: Paddle Boarding
+                            value: 'true'
+                          - descriptor:
+                              code: PEDAL_BOATS
+                              name: Pedal Boats
+                            value: 'true'
+                          - descriptor:
+                              code: BANANA_BOAT_RIDE
+                              name: Banana Boat Ride
+                            value: 'true'
+                          - descriptor:
+                              code: FISHING
+                              name: Fishing
+                            value: 'true'
+                          - descriptor:
+                              code: WINDSURFING
+                              name: Windsurfing
+                            value: 'true'
+                          - descriptor:
+                              code: BEACH_VOLLEYBALL
+                              name: Beach Volleyball
+                            value: 'true'
+                          - descriptor:
+                              code: LASER_BOAT
+                              name: Laser Boat
+                            value: 'true'
+                          - descriptor:
+                              code: GLASS_BOTTOM_BOAT
+                              name: Glass Bottom Boat
+                            value: 'true'
+                          - descriptor:
+                              code: PARASAILING
+                              name: Parasailing
+                            value: 'true'
+                          - descriptor:
+                              code: BEACH_FOOTBALL
+                              name: Beach Football
+                            value: 'true'
+                          - descriptor:
+                              code: SURFING
+                              name: Surfing
+                            value: 'true'
+                          - descriptor:
+                              code: RIVER_RAFTING
+                              name: River Rafting
+                            value: 'true'
+                          - descriptor:
+                              code: DOLPHIN_BOAT_RIDE
+                              name: Dolphin Boat Ride
+                            value: 'true'
+                          - descriptor:
+                              code: WATER_SKIING
+                              name: Water Skiing
+                            value: 'true'
+                          - descriptor:
+                              code: DIVING
+                              name: Diving
+                            value: 'true'
+                          - descriptor:
+                              code: MOTOR_BOAT_RIDE
+                              name: Motor Boat Ride
+                            value: 'true'
+                          - descriptor:
+                              code: BOAT_RIDE
+                              name: Boat Ride
+                            value: 'true'
+                          - descriptor:
+                              code: BEACH_SPORTS
+                              name: Beach Sports
+                            value: 'true'
+                      - descriptor:
+                          code: INDOOR_SPORTS
+                          name: Indoor Sports & Activities
+                        display: true
+                        list:
+                          - descriptor:
+                              code: INDOOR_GAMES
+                              name: Indoor Games
+                            value: 'true'
+                          - descriptor:
+                              code: INDOOR_GAMES_ROOM
+                              name: Indoor Games Room
+                            value: 'true'
+                          - descriptor:
+                              code: TABLE_TENNIS
+                              name: Table Tennis
+                            value: 'true'
+                          - descriptor:
+                              code: BILLIARDS_POOL_TABLE
+                              name: Billiards / Pool Table
+                            value: 'true'
+                          - descriptor:
+                              code: BOARD_GAMES
+                              name: Board Games
+                            value: 'true'
+                          - descriptor:
+                              code: FOOSBALL_TABLE
+                              name: Foosball Table
+                            value: 'true'
+                          - descriptor:
+                              code: AIR_HOCKEY_TABLE
+                              name: Air Hockey Table
+                            value: 'true'
+                          - descriptor:
+                              code: GAME_ZONE_ARCADE
+                              name: Game Zone / Arcade
+                            value: 'true'
+                          - descriptor:
+                              code: VIRTUAL_GAMING_VR_ZONE
+                              name: Virtual Gaming / VR Zone
+                            value: 'true'
+                          - descriptor:
+                              code: DART_BOARD
+                              name: Dart Board
+                            value: 'true'
+                          - descriptor:
+                              code: BOWLING
+                              name: Bowling
+                            value: 'true'
+                          - descriptor:
+                              code: SQUASH
+                              name: Squash
+                            value: 'true'
+                      - descriptor:
+                          code: WILDLIFE_SAFARI_AND_EXPLORATION
+                          name: Wildlife Safari & Exploration
+                        display: true
+                        list:
+                          - descriptor:
+                              code: JUNGLE_SAFARI
+                              name: Jungle Safari
+                            value: 'true'
+                          - descriptor:
+                              code: WILDLIFE_PHOTOGRAPHY
+                              name: Wildlife Photography
+                            value: 'true'
+                          - descriptor:
+                              code: WILDLIFE_DOCUMENTARY
+                              name: Wildlife Documentary
+                            value: 'true'
+                          - descriptor:
+                              code: NIGHT_SAFARI
+                              name: Night Safari
+                            value: 'true'
+                          - descriptor:
+                              code: FOREST_CAMPING
+                              name: Forest Camping
+                            value: 'true'
+                          - descriptor:
+                              code: DOLPHIN_WATCHING
+                              name: Dolphin Watching
+                            value: 'true'
+                          - descriptor:
+                              code: TIGER_SAFARI
+                              name: Tiger Safari
+                            value: 'true'
+                          - descriptor:
+                              code: LEOPARD_SAFARI
+                              name: Leopard Safari
+                            value: 'true'
+                          - descriptor:
+                              code: LION_SAFARI
+                              name: Lion Safari
+                            value: 'true'
+                          - descriptor:
+                              code: ELEPHANT_SAFARI
+                              name: Elephant Safari
+                            value: 'true'
+                          - descriptor:
+                              code: WHALE_WATCHING
+                              name: Whale Watching
+                            value: 'true'
+                          - descriptor:
+                              code: TURTLE_WATCHING
+                              name: Turtle Watching
+                            value: 'true'
+                          - descriptor:
+                              code: SEA_LIFE_EXPLORATION
+                              name: Sea Life Exploration
+                            value: 'true'
+                      - descriptor:
+                          code: RIDES_SAFARIS_EXCURSIONS_AND_TOURS
+                          name: Rides, Safaris, Excursions & Tours
+                        display: true
+                        list:
+                          - descriptor:
+                              code: BICYCLE_RIDE
+                              name: Bicycle Ride
+                            value: 'true'
+                          - descriptor:
+                              code: JEEP_SAFARI
+                              name: Jeep Safari
+                            value: 'true'
+                          - descriptor:
+                              code: CAMEL_RIDE
+                              name: Camel Ride
+                            value: 'true'
+                          - descriptor:
+                              code: HORSE_RIDE
+                              name: Horse Ride
+                            value: 'true'
+                          - descriptor:
+                              code: TRACTOR_RIDE
+                              name: Tractor Ride
+                            value: 'true'
+                          - descriptor:
+                              code: CARRIAGE_CART_RIDE
+                              name: Carriage / Cart Ride
+                            value: 'true'
+                          - descriptor:
+                              code: CABLE_CAR_RIDE
+                              name: Cable Car Ride
+                            value: 'true'
+                          - descriptor:
+                              code: SHIKARA_RIDE
+                              name: Shikara Ride
+                            value: 'true'
+                          - descriptor:
+                              code: GONDOLA_RIDE
+                              name: Gondola Ride
+                            value: 'true'
+                          - descriptor:
+                              code: DESERT_SAFARI
+                              name: Desert Safari
+                            value: 'true'
+                          - descriptor:
+                              code: WALKING_TOURS
+                              name: Walking Tours
+                            value: 'true'
+                          - descriptor:
+                              code: BOAT_RIDE_TOUR
+                              name: Boat Ride / Tour
+                            value: 'true'
+                          - descriptor:
+                              code: PUB_CRAWLS
+                              name: Pub Crawls
+                            value: 'true'
+                          - descriptor:
+                              code: PLANTATION_TOUR
+                              name: Plantation Tour
+                            value: 'true'
+                          - descriptor:
+                              code: HORTICULTURE_TOUR
+                              name: Horticulture Tour
+                            value: 'true'
+                          - descriptor:
+                              code: CYCLING_TRAIL
+                              name: Cycling Trail
+                            value: 'true'
+                          - descriptor:
+                              code: VINTAGE_CAR_RIDE
+                              name: Vintage Car Ride
+                            value: 'true'
+                          - descriptor:
+                              code: HILL_TREK
+                              name: Hill Trek
+                            value: 'true'
+                      - descriptor:
+                          code: NATURE_ACTIVITIES
+                          name: Nature Activities, Walks & Treks
+                        display: true
+                        list:
+                          - descriptor:
+                              code: FOREST_HIKING
+                              name: Forest Hiking
+                            value: 'true'
+                          - descriptor:
+                              code: RIVERSIDE_TREK
+                              name: Riverside Trek
+                            value: 'true'
+                          - descriptor:
+                              code: NATURE_WALK_HIKE
+                              name: Nature Walk / Hike
+                            value: 'true'
+                          - descriptor:
+                              code: BIRD_WATCHING
+                              name: Bird Watching
+                            value: 'true'
+                          - descriptor:
+                              code: GUIDED_NIGHT_WALK
+                              name: Guided Night Walk
+                            value: 'true'
+                          - descriptor:
+                              code: TEA_FACTORY_VISIT
+                              name: Tea Factory Visit
+                            value: 'true'
+                          - descriptor:
+                              code: TEA_PLANTATION_WALK
+                              name: Tea Plantation Walk
+                            value: 'true'
+                          - descriptor:
+                              code: VILLAGE_WALK
+                              name: Village Walk
+                            value: 'true'
+                          - descriptor:
+                              code: STAR_GAZING
+                              name: Star Gazing
+                            value: 'true'
+                          - descriptor:
+                              code: TREKKING
+                              name: Trekking
+                            value: 'true'
+                      - descriptor:
+                          code: WORKSHOPS
+                          name: Hands-on Workshops & Interactive Activities
+                        display: true
+                        list:
+                          - descriptor:
+                              code: COOKING_CLASS
+                              name: Cooking Class
+                            value: 'true'
+                          - descriptor:
+                              code: POTTERY_MAKING
+                              name: Pottery Making
+                            value: 'true'
+                          - descriptor:
+                              code: DRAWING_AND_PAINTING_ACTIVITIES
+                              name: Drawing & Painting Activities
+                            value: 'true'
+                          - descriptor:
+                              code: CRAFT_ACTIVITIES
+                              name: Craft Activities
+                            value: 'true'
+                          - descriptor:
+                              code: BANGLE_MAKING
+                              name: Bangle Making
+                            value: 'true'
+                          - descriptor:
+                              code: BLOCK_PAINTING
+                              name: Block Painting
+                            value: 'true'
+                          - descriptor:
+                              code: PHOTOGRAPHY_CLASS
+                              name: Photography Class
+                            value: 'true'
+                          - descriptor:
+                              code: HEENA_ART
+                              name: Heena Art
+                            value: 'true'
+                          - descriptor:
+                              code: COCKTAIL_MAKING_WORKSHOP
+                              name: Cocktail Making Workshop
+                            value: 'true'
+                          - descriptor:
+                              code: ENVIRONMENT_ACTIVITIES
+                              name: Environment Activities
+                            value: 'true'
+                          - descriptor:
+                              code: ASTROLOGER_SESSION
+                              name: Astrologer Session
+                            value: 'true'
+                          - descriptor:
+                              code: CARICATURE_DRAWINGS
+                              name: Caricature Drawings
+                            value: 'true'
+                      - descriptor:
+                          code: EXPERIENCES
+                          name: Live Shows, Music & Entertainment
+                        display: true
+                        list:
+                          - descriptor:
+                              code: BONFIRE
+                              name: Bonfire
+                            value: 'true'
+                          - descriptor:
+                              code: LIVE_MUSIC
+                              name: Live Music
+                            value: 'true'
+                          - descriptor:
+                              code: CULTURAL_PROGRAMME
+                              name: Cultural Programme
+                            value: 'true'
+                          - descriptor:
+                              code: MOVIE_SCREENINGS
+                              name: Movie Screenings
+                            value: 'true'
+                          - descriptor:
+                              code: KARAOKE
+                              name: Karaoke
+                            value: 'true'
+                          - descriptor:
+                              code: MAGIC_SHOWS
+                              name: Magic Shows
+                            value: 'true'
+                          - descriptor:
+                              code: PUPPET_SHOWS
+                              name: Puppet Shows
+                            value: 'true'
+                          - descriptor:
+                              code: LIVE_ART_PERFORMANCE
+                              name: Live Art Performance
+                            value: 'true'
+                          - descriptor:
+                              code: STAND_UP_COMEDY
+                              name: Stand-up Comedy
+                            value: 'true'
+                          - descriptor:
+                              code: LIGHT_AND_SOUND_SHOW
+                              name: Light & Sound Show
+                            value: 'true'
+                          - descriptor:
+                              code: RAIN_DANCE
+                              name: Rain Dance
+                            value: 'true'
+                          - descriptor:
+                              code: DJ_PARTY
+                              name: DJ Party
+                            value: 'true'
+                          - descriptor:
+                              code: FIREWORK_SHOW
+                              name: Firework Show
+                            value: 'true'
+                          - descriptor:
+                              code: DANCE_PERFORMANCE
+                              name: Dance Performance
+                            value: 'true'
+                          - descriptor:
+                              code: DISCO_CLUB
+                              name: Disco Club
+                            value: 'true'
+                          - descriptor:
+                              code: AARTI_CEREMONY
+                              name: Aarti Ceremony
+                            value: 'true'
+                          - descriptor:
+                              code: DRONE_SHOW
+                              name: Drone Show
+                            value: 'true'
+                      - descriptor:
+                          code: CHECK_IN_CHECK_OUT
+                          name: Check-in & Check-out
+                        display: true
+                        list:
+                          - descriptor:
+                              code: CHECK_IN_TIME
+                              name: Check-in Time
+                            value: '14:00'
+                          - descriptor:
+                              code: HAS_CHECK_IN_END_TIME
+                              name: Property Has a Check-in End Time
+                            value: 'true'
+                          - descriptor:
+                              code: CHECK_IN_END_TIME
+                              name: Check-in End Time
+                            value: '23:00'
+                          - descriptor:
+                              code: CHECK_OUT_TIME
+                              name: Check-out Time
+                            value: '11:00'
+                      - descriptor:
+                          code: CANCELLATION_POLICY
+                          name: Cancellation Policy
+                        display: true
+                        list:
+                          - descriptor:
+                              code: POLICY_TYPE
+                              name: Cancellation Policy
+                            value: FREE_TILL_24_HOURS_BEFORE_CHECK_IN
+                      - descriptor:
+                          code: GUEST_PROFILE
+                          name: Guest Profile
+                        display: true
+                        list:
+                          - descriptor:
+                              code: UNMARRIED_COUPLES_ALLOWED
+                              name: Unmarried Couples Allowed
+                            value: 'true'
+                          - descriptor:
+                              code: GUESTS_BELOW_18_ALLOWED
+                              name: Guests Below 18 Years Allowed
+                            value: 'false'
+                          - descriptor:
+                              code: MALE_ONLY_GROUPS_ALLOWED
+                              name: Male-only Groups Allowed
+                            value: 'true'
+                      - descriptor:
+                          code: IDENTITY_PROOFS
+                          name: Acceptable Identity Proofs
+                        display: true
+                        list:
+                          - descriptor:
+                              code: PASSPORT
+                              name: Passport
+                            value: 'true'
+                          - descriptor:
+                              code: AADHAAR
+                              name: Aadhaar
+                            value: 'true'
+                          - descriptor:
+                              code: DRIVING_LICENSE
+                              name: Driving License
+                            value: 'true'
+                          - descriptor:
+                              code: GOVT_ID
+                              name: Govt. ID
+                            value: 'false'
+                          - descriptor:
+                              code: SAME_CITY_ID_ALLOWED
+                              name: IDs of the Same City Allowed
+                            value: 'false'
+                      - descriptor:
+                          code: PROPERTY_RESTRICTIONS
+                          name: Property Restrictions
+                        display: true
+                        list:
+                          - descriptor:
+                              code: SMOKING_ALLOWED
+                              name: Smoking Allowed Within Premises
+                            value: 'false'
+                          - descriptor:
+                              code: PRIVATE_PARTIES_ALLOWED
+                              name: Private Parties or Events Allowed
+                            value: 'false'
+                          - descriptor:
+                              code: WHEELCHAIR_ACCESSIBLE
+                              name: Wheelchair Accessible
+                            value: 'true'
+                          - descriptor:
+                              code: ENTRY_EXIT_RESTRICTIONS
+                              name: Entry & Exit Timing Restrictions
+                            value: 'false'
+                          - descriptor:
+                              code: OUTSIDE_VISITORS_ALLOWED
+                              name: Outside Visitors Allowed in Room
+                            value: 'false'
+                          - descriptor:
+                              code: NOISE_POLICY
+                              name: Music / Noise Policy
+                            value: QUIET_HOURS
+                      - descriptor:
+                          code: PET_POLICY
+                          name: Pet Policy
+                        display: true
+                        list:
+                          - descriptor:
+                              code: PETS_ON_PROPERTY
+                              name: Pets Living on the Property
+                            value: 'false'
+                          - descriptor:
+                              code: PETS_ALLOWED
+                              name: Pets Allowed
+                            value: 'true'
+                      - descriptor:
+                          code: FOOD_AND_KITCHEN
+                          name: Food and Kitchen Rules
+                        display: true
+                        list:
+                          - descriptor:
+                              code: FOOD_AND_KITCHEN_AVAILABLE
+                              name: Food & Kitchen Available
+                            value: 'true'
+                      - descriptor:
+                          code: CARETAKER
+                          name: Caretaker Information
+                        display: true
+                        list:
+                          - descriptor:
+                              code: STAYS_ON_PROPERTY
+                              name: Caretaker Stays at the Property
+                            value: 'true'
+                          - descriptor:
+                              code: NAME
+                              name: Caretaker Name
+                            value: Ramesh Kumar
+                          - descriptor:
+                              code: CONTACT
+                              name: Caretaker Contact
+                            value: '+919812345678'
+                          - descriptor:
+                              code: AVAILABLE_FROM
+                              name: Available From
+                            value: '08:00'
+                          - descriptor:
+                              code: AVAILABLE_TO
+                              name: Available To
+                            value: '22:00'
+                          - descriptor:
+                              code: CAB_BOOKINGS
+                              name: Helps with Cab Bookings
+                            value: 'true'
+                          - descriptor:
+                              code: CAR_BIKE_RENTALS
+                              name: Helps with Car / Bike Rentals
+                            value: 'true'
+                          - descriptor:
+                              code: RESTAURANT_RESERVATIONS
+                              name: Helps with Restaurant Reservations
+                            value: 'false'
+                          - descriptor:
+                              code: PICKUP_DROP
+                              name: Helps with Pick-up and Drop Services
+                            value: 'true'
+                          - descriptor:
+                              code: KNOWS_LOCAL_PLACES
+                              name: Knowledge of Local Places
+                            value: 'true'
+                          - descriptor:
+                              code: KNOWS_ACTIVITIES
+                              name: Knowledge of Activities of Interest
+                            value: 'true'
+                          - descriptor:
+                              code: HELPS_CLEANING
+                              name: Helps in Cleaning the Property
+                            value: 'true'
+                      - descriptor:
+                          code: KEY_EXCHANGE
+                          name: Key Exchange
+                        display: true
+                        list:
+                          - descriptor:
+                              code: SMART_DOOR_SELF_CHECK_IN
+                              name: Self Check-in via Smart Door
+                            value: 'false'
+                          - descriptor:
+                              code: HOST_GREETS_GUESTS
+                              name: Host Greets & Helps Guests Check-in
+                            value: 'false'
+                          - descriptor:
+                              code: CARETAKER_GREETS_GUESTS
+                              name: Caretaker Greets & Helps Guests Check-in
+                            value: 'true'
+                          - descriptor:
+                              code: KEYS_VIA_BUILDING_STAFF
+                              name: Collect or Deposit Keys through Building Staff
+                            value: 'false'
+                          - descriptor:
+                              code: CHECK_IN_24_HOURS
+                              name: 24-hour Check-in
+                            value: 'false'
+                    fulfillments:
+                      - id: F1
+                        rating: 4.8 | 320
+                        type: VISIT
+                        agent:
+                          person:
+                            image:
+                              url: https://ondc.hotelbpp.com/profile-image
+                              size_type: xs
+                            name: John Wick
+                            gender: MALE
+                            languages:
+                              - code: ENG
+                                name: English
+                            tags:
+                              - descriptor:
+                                  code: HOST_DETAILS
+                                  name: Host Details
+                                display: true
+                                list:
+                                  - descriptor:
+                                      code: HOSTING_SINCE
+                                      name: Hosting Since
+                                    value: '2018'
+                                  - descriptor:
+                                      code: PROPERTIES_MANAGED
+                                      name: Total Number of Properties Managed
+                                    value: '3'
+                            descriptor:
+                              name: Hosting guests since 2018
+                              short_desc: >-
+                                Hosting guests since 2018, happy to share local
+                                trails, food spots and sightseeing tips.
+                          contact:
+                            phone: +91-9999999999
+                            email: john.wick@example.com
+                tags:
+                  - descriptor:
+                      code: PAGINATION
+                      name: Pagination
+                    display: true
+                    list:
+                      - descriptor:
+                          code: PAGINATION_ID
+                        value: P1
+                      - descriptor:
+                          code: CURRENT_PAGE_NUMBER
+                        value: '2'
                       - descriptor:
                           code: MAX_PAGE_NUMBER
                         value: '3'
@@ -13425,7 +16280,7 @@ x-flows:
         example:
           summary: search by provider
           description: search by provider (id or name)
-          value: &ref_21
+          value: &ref_23
             context:
               domain: ONDC:TRV13
               location:
@@ -13496,7 +16351,7 @@ x-flows:
                 end
         reference: if any
         example:
-          value: &ref_16
+          value: &ref_18
             context:
               domain: ONDC:TRV13
               location:
@@ -13526,6 +16381,7 @@ x-flows:
                       size_type: xs
                 providers:
                   - id: P1
+                    rating: 4.5 | 5000
                     time:
                       label: ENABLE
                       timestamp: '2023-12-20T05:28:04.300Z'
@@ -13551,7 +16407,7 @@ x-flows:
                         state:
                           name: Karnataka
                         area_code: '563139'
-                        rating: '5'
+                        rating: 5 | 996
                     categories:
                       - id: C1
                         descriptor:
@@ -13626,6 +16482,7 @@ x-flows:
                         type: PART_PAYMENT
                     items:
                       - id: Accommodation-1
+                        rating: 4.3 | 1200
                         time:
                           label: ENABLE
                           timestamp: '2023-12-20T05:28:04.300Z'
@@ -13730,6 +16587,7 @@ x-flows:
                               - descriptor:
                                   code: BEACH_BEDS
                       - id: Accommodation-2
+                        rating: 4.6 | 850
                         time:
                           label: ENABLE
                           timestamp: '2023-12-20T05:28:04.300Z'
@@ -13814,6 +16672,7 @@ x-flows:
                               - descriptor:
                                   code: BEACH_BEDS
                       - id: Accommodation-3
+                        rating: 4.1 | 430
                         time:
                           label: ENABLE
                           timestamp: '2023-12-20T05:28:04.300Z'
@@ -13961,7 +16820,7 @@ x-flows:
                 Buyer Platform (BAP)-->>Seller Platform (BPP): ACK
         reference: if any
         example:
-          value: &ref_23
+          value: &ref_25
             context:
               domain: ONDC:TRV13
               location:
@@ -14027,7 +16886,7 @@ x-flows:
                 end
         reference: if any
         example:
-          value: &ref_26
+          value: &ref_28
             context:
               domain: ONDC:TRV13
               location:
@@ -14218,7 +17077,7 @@ x-flows:
                 Buyer Platform (BAP)-->>Seller Platform (BPP): ACK
         reference: if any
         example:
-          value: &ref_25
+          value: &ref_27
             context:
               domain: ONDC:TRV13
               location:
@@ -14360,7 +17219,7 @@ x-flows:
                 end
         reference: if any
         example:
-          value: &ref_27
+          value: &ref_29
             context:
               domain: ONDC:TRV13
               location:
@@ -14622,7 +17481,7 @@ x-flows:
                 Buyer Platform (BAP)-->>Seller Platform (BPP): ACK
         reference: if any
         example:
-          value: &ref_24
+          value: &ref_26
             context:
               domain: ONDC:TRV13
               location:
@@ -14850,7 +17709,7 @@ x-flows:
                 end
         reference: if any
         example:
-          value: &ref_28
+          value: &ref_30
             context:
               domain: ONDC:TRV13
               location:
@@ -15136,7 +17995,7 @@ x-flows:
               fields.
         reference: if any
         example:
-          value: &ref_20
+          value: &ref_22
             context:
               domain: ONDC:TRV13
               location:
@@ -15487,7 +18346,7 @@ x-flows:
     steps:
       - summary: Search for the hotels (city-based)
         api: search
-        details: &ref_17
+        details: &ref_19
           - description: User searches over the network to avail the services
             mermaid: |-
               sequenceDiagram
@@ -15505,10 +18364,10 @@ x-flows:
         example:
           summary: search by city
           description: search by city
-          value: *ref_15
+          value: *ref_17
       - summary: Get a list of all the accommodations in that particular city
         api: on_search
-        details: &ref_18
+        details: &ref_20
           - description: >-
               Provider sends the catalog of all services that can be used for
               hotel booking.
@@ -15525,16 +18384,16 @@ x-flows:
                 Buyer Platform (BAP)->>Seller Platform (BPP): ACK
                 end
         reference: if any
-        example: &ref_19
-          value: *ref_16
+        example: &ref_21
+          value: *ref_18
       - summary: Search for the hotels (ttl based with time range)
         api: search
-        details: *ref_17
+        details: *ref_19
         reference: if any
         example:
           summary: search by city (ttl based)
           description: search by city (ttl based)
-          value: &ref_22
+          value: &ref_24
             context:
               domain: ONDC:TRV13
               location:
@@ -15583,9 +18442,9 @@ x-flows:
                         value: https://example-test-bap.com/static-terms.txt
       - summary: Get a list of all the available accommodations
         api: on_search
-        details: *ref_18
+        details: *ref_20
         reference: if any
-        example: *ref_19
+        example: *ref_21
   - summary: Cancellation Flow
     details:
       - description: >-
@@ -15651,7 +18510,7 @@ x-flows:
               fields.
         reference: if any
         example:
-          value: *ref_20
+          value: *ref_22
       - summary: Consumer platform sends the soft cancel request
         api: cancel
         details:
@@ -16415,7 +19274,7 @@ x-examples:
         examples:
           - summary: search_by_city
             description: search by city
-            value: *ref_15
+            value: *ref_17
           - summary: search_for_the_availability(with_time_range)
             description: Search for the availability of accommodation (with time range)
             value:
@@ -16472,7 +19331,7 @@ x-examples:
                           value: '3'
           - summary: search_by_provider
             description: search by provider (id or name)
-            value: *ref_21
+            value: *ref_23
           - summary: incremental_search
             description: incremental search
             value:
@@ -16524,19 +19383,19 @@ x-examples:
                           value: START
           - summary: search_by_city_(ttl_based)
             description: search by city (ttl based)
-            value: *ref_22
+            value: *ref_24
       select:
         examples:
           - summary: selectundefined
-            value: *ref_23
+            value: *ref_25
       confirm:
         examples:
           - summary: confirmundefined
-            value: *ref_24
+            value: *ref_26
       init:
         examples:
           - summary: initundefined
-            value: *ref_25
+            value: *ref_27
       status:
         examples:
           - summary: statusundefined
@@ -16624,7 +19483,7 @@ x-examples:
       on_search:
         examples:
           - summary: on_searchundefined
-            value: *ref_16
+            value: *ref_18
           - summary: on_searchundefined_2
             value:
               context:
@@ -16648,6 +19507,7 @@ x-examples:
                 catalog:
                   providers:
                     - id: P1
+                      rating: 4.5 | 5000
                       categories:
                         - id: C1
                           descriptor:
@@ -16715,6 +19575,7 @@ x-examples:
                             name: Luxury Camps
                       items:
                         - id: Accommodation-1
+                          rating: 4.3 | 1200
                           time:
                             label: ENABLE
                             timestamp: '2023-12-20T05:28:04.300Z'
@@ -16818,6 +19679,7 @@ x-examples:
                         size_type: xs
                   providers:
                     - id: P1
+                      rating: 4.5 | 5000
                       time:
                         label: ENABLE
                         timestamp: '2023-12-20T05:28:04.300Z'
@@ -16843,7 +19705,7 @@ x-examples:
                           state:
                             name: Karnataka
                           area_code: '563139'
-                          rating: '5'
+                          rating: 5 | 996
                       categories:
                         - id: C1
                           descriptor:
@@ -16918,6 +19780,7 @@ x-examples:
                           type: PART_PAYMENT
                       items:
                         - id: Accommodation-1
+                          rating: 4.3 | 1200
                           time:
                             label: ENABLE
                             timestamp: '2023-12-20T05:28:04.300Z'
@@ -16991,6 +19854,7 @@ x-examples:
                                 url: https://remote-terms-ABC.ondc.hotelbpp.com
                           recommended: true
                         - id: Accommodation-2
+                          rating: 4.6 | 850
                           time:
                             label: ENABLE
                             timestamp: '2023-12-20T05:28:04.300Z'
@@ -17044,15 +19908,15 @@ x-examples:
       on_select:
         examples:
           - summary: on_selectundefined
-            value: *ref_26
+            value: *ref_28
       on_init:
         examples:
           - summary: on_initundefined
-            value: *ref_27
+            value: *ref_29
       on_confirm:
         examples:
           - summary: on_confirmundefined
-            value: *ref_28
+            value: *ref_30
       on_cancel:
         examples:
           - summary: on_cancelundefined
@@ -17643,7 +20507,7 @@ x-attributes:
     attribute_set:
       search:
         context:
-          location: &ref_30
+          location: &ref_32
             country:
               code:
                 required: MANDATORY
@@ -17658,31 +20522,31 @@ x-attributes:
                 owner: BAP
                 usage: std:080
                 description: Describes the city code this location is, or is located within
-          domain: &ref_31
+          domain: &ref_33
             required: MANDATORY
             type: string
             owner: BAP
             usage: ONDC:TRV13
             description: Describes domain code that is relevant to this transaction context
-          timestamp: &ref_32
+          timestamp: &ref_34
             required: MANDATORY
             type: string
             owner: BAP
             usage: 2023-03-23T04:41:16.000Z
             description: Describes tme of request generation in RFC3339 format
-          bap_id: &ref_33
+          bap_id: &ref_35
             required: MANDATORY
             type: string
             owner: BAP
             usage: ondc.hotelbap.com
             description: Describes subscriber ID of the BAP
-          transaction_id: &ref_34
+          transaction_id: &ref_36
             required: MANDATORY
             type: string
             owner: BAP
             usage: 6743e9e2
             description: Describes  a unique value which persists across all API calls
-          message_id: &ref_35
+          message_id: &ref_37
             required: MANDATORY
             type: string
             owner: BAP
@@ -17690,7 +20554,7 @@ x-attributes:
             description: >-
               Describes a unique value which persists during a request /
               callback cycle.
-          version: &ref_36
+          version: &ref_38
             required: MANDATORY
             type: integer
             owner: BAP
@@ -17698,7 +20562,7 @@ x-attributes:
             description: >-
               Describes the version of transaction protocol being used by the
               sender.
-          action: &ref_37
+          action: &ref_39
             required: MANDATORY
             type: string
             owner: BAP
@@ -17706,7 +20570,7 @@ x-attributes:
             description: >-
               Describes the Beckn protocol method being called by the sender and
               executed at the receiver.
-          bap_uri: &ref_38
+          bap_uri: &ref_40
             required: MANDATORY
             type: string
             owner: BAP
@@ -17714,7 +20578,7 @@ x-attributes:
             description: >-
               Describes subscriber URL of the BAP for accepting callbacks from
               BPPs.
-          ttl: &ref_39
+          ttl: &ref_41
             required: MANDATORY
             type: string
             owner: BAP
@@ -17732,7 +20596,7 @@ x-attributes:
                   owner: BAP
                   usage: HOTEL
                   description: Describes the category code for search's intent.
-              time: &ref_29
+              time: &ref_31
                 label:
                   required: OPTIONAL
                   type: string
@@ -17776,7 +20640,7 @@ x-attributes:
                     usage: 560100
                     description: Describes the area code of the location.
             provider:
-              time: *ref_29
+              time: *ref_31
               id:
                 required: OPTIONAL
                 type: string
@@ -17785,28 +20649,28 @@ x-attributes:
                 description: Describes the provider id.
       on_search:
         context:
-          location: *ref_30
-          domain: *ref_31
-          timestamp: *ref_32
-          bap_id: *ref_33
-          transaction_id: *ref_34
-          message_id: *ref_35
-          version: *ref_36
-          action: *ref_37
-          bap_uri: *ref_38
-          bpp_uri: &ref_40
+          location: *ref_32
+          domain: *ref_33
+          timestamp: *ref_34
+          bap_id: *ref_35
+          transaction_id: *ref_36
+          message_id: *ref_37
+          version: *ref_38
+          action: *ref_39
+          bap_uri: *ref_40
+          bpp_uri: &ref_42
             required: MANDATORY
             type: string
             owner: BPP
             usage: ' https://ondc.hotelbpp.com/'
             description: Describes subscriber URL of the BPP for accepting calls from BAPs.
-          bpp_id: &ref_41
+          bpp_id: &ref_43
             required: MANDATORY
             type: string
             owner: BPP
             usage: ondc.hotelbpp.com
             description: Describes subscriber ID of the BPP
-          ttl: *ref_39
+          ttl: *ref_41
         message:
           catalog:
             descriptor:
@@ -17967,14 +20831,14 @@ x-attributes:
                   usage: PRE_ORDER
                   description: Describes the payment type.
               items:
-                id: &ref_43
+                id: &ref_45
                   required: MANDATORY
                   type: string
                   owner: BPP
                   usage: Accommodation-1
                   description: Describes the item ID.
                 time:
-                  label: &ref_42
+                  label: &ref_44
                     required: MANDATORY
                     type: string
                     owner: BPP
@@ -18106,13 +20970,13 @@ x-attributes:
                       description: Describes the price's maximum value.
       select:
         context:
-          location: *ref_30
-          domain: *ref_31
-          timestamp: *ref_32
-          bap_id: *ref_33
-          transaction_id: *ref_34
-          message_id: *ref_35
-          version: *ref_36
+          location: *ref_32
+          domain: *ref_33
+          timestamp: *ref_34
+          bap_id: *ref_35
+          transaction_id: *ref_36
+          message_id: *ref_37
+          version: *ref_38
           action:
             required: MANDATORY
             type: string
@@ -18121,21 +20985,21 @@ x-attributes:
             description: >-
               Describes the Beckn protocol method being called by the sender and
               executed at the receiver.
-          bap_uri: *ref_38
-          bpp_uri: *ref_40
-          bpp_id: *ref_41
-          ttl: *ref_39
+          bap_uri: *ref_40
+          bpp_uri: *ref_42
+          bpp_id: *ref_43
+          ttl: *ref_41
         message:
           order:
             provider:
-              id: &ref_44
+              id: &ref_46
                 required: MANDATORY
                 type: string
                 owner: BPP
                 usage: P1
                 description: Describes the provider ID.
               time:
-                label: *ref_42
+                label: *ref_44
                 range:
                   start:
                     required: MANDATORY
@@ -18149,15 +21013,15 @@ x-attributes:
                     owner: BAP
                     usage: 2023-12-27T00:00:00.000Z
                     description: Describes the category code for search's intent.
-            items: &ref_47
-              id: *ref_43
+            items: &ref_49
+              id: *ref_45
               location_ids:
                 required: MANDATORY
                 type: string
                 owner: BPP
                 usage: L1
                 description: Describes the location ID.
-              quantity: &ref_50
+              quantity: &ref_52
                 selected:
                   count:
                     required: MANDATORY
@@ -18165,7 +21029,7 @@ x-attributes:
                     owner: BAP
                     usage: 1
                     description: Describes quantity count of the selected item.
-              add_ons: &ref_45
+              add_ons: &ref_47
                 id:
                   required: MANDATORY
                   type: string
@@ -18174,13 +21038,13 @@ x-attributes:
                   description: Describes add_ons id the selected item.
       on_select:
         context:
-          location: *ref_30
-          domain: *ref_31
-          timestamp: *ref_32
-          bap_id: *ref_33
-          transaction_id: *ref_34
-          message_id: *ref_35
-          version: *ref_36
+          location: *ref_32
+          domain: *ref_33
+          timestamp: *ref_34
+          bap_id: *ref_35
+          transaction_id: *ref_36
+          message_id: *ref_37
+          version: *ref_38
           action:
             required: MANDATORY
             type: string
@@ -18189,18 +21053,18 @@ x-attributes:
             description: >-
               Describes the Beckn protocol method being called by the sender and
               executed at the receiver.
-          bap_uri: *ref_38
-          bpp_uri: *ref_40
-          bpp_id: *ref_41
-          ttl: *ref_39
+          bap_uri: *ref_40
+          bpp_uri: *ref_42
+          bpp_id: *ref_43
+          ttl: *ref_41
         message:
           order:
-            provider: &ref_46
-              id: *ref_44
+            provider: &ref_48
+              id: *ref_46
             items:
-              id: *ref_43
-              add_ons: *ref_45
-            quote: &ref_51
+              id: *ref_45
+              add_ons: *ref_47
+            quote: &ref_53
               price:
                 currency:
                   required: MANDATORY
@@ -18283,13 +21147,13 @@ x-attributes:
                     usage: 2500
                     description: Describes the price for breakup
             payments:
-              id: &ref_48
+              id: &ref_50
                 required: MANDATORY
                 type: string
                 owner: BPP
                 usage: ' pymnt-1'
                 description: Describes the payment id.
-              type: &ref_49
+              type: &ref_51
                 required: MANDATORY
                 type: string
                 owner: BPP
@@ -18297,13 +21161,13 @@ x-attributes:
                 description: Describes the payment type.
       init:
         context:
-          location: *ref_30
-          domain: *ref_31
-          timestamp: *ref_32
-          bap_id: *ref_33
-          transaction_id: *ref_34
-          message_id: *ref_35
-          version: *ref_36
+          location: *ref_32
+          domain: *ref_33
+          timestamp: *ref_34
+          bap_id: *ref_35
+          transaction_id: *ref_36
+          message_id: *ref_37
+          version: *ref_38
           action:
             required: MANDATORY
             type: string
@@ -18312,44 +21176,44 @@ x-attributes:
             description: >-
               Describes the Beckn protocol method being called by the sender and
               executed at the receiver.
-          bap_uri: *ref_38
-          bpp_uri: *ref_40
-          bpp_id: *ref_41
-          ttl: *ref_39
+          bap_uri: *ref_40
+          bpp_uri: *ref_42
+          bpp_id: *ref_43
+          ttl: *ref_41
         message:
           order:
-            provider: *ref_46
-            items: *ref_47
+            provider: *ref_48
+            items: *ref_49
             payments:
-              id: *ref_48
-              type: *ref_49
+              id: *ref_50
+              type: *ref_51
               status:
                 required: OPTIONAL
                 type: string
                 owner: BAP
                 usage: NOT_PAID
                 description: Describes the payment status.
-              collected_by: &ref_52
+              collected_by: &ref_54
                 required: OPTIONAL
                 type: string
                 owner: BAP
                 usage: BAP
                 description: Describes the payment's collection mode.
-              params: &ref_53
-                bank_account_number: &ref_57
+              params: &ref_55
+                bank_account_number: &ref_59
                   required: OPTIONAL
                   type: string
                   owner: BAP
                   usage: 12421I24
                   description: Describes the bank account number.
-                virtual_payment_address: &ref_58
+                virtual_payment_address: &ref_60
                   required: OPTIONAL
                   type: string
                   owner: BAP
                   usage: sds@okicic.in
                   description: Describes the virtual payment address.
-            billing: &ref_54
-              name: &ref_65
+            billing: &ref_56
+              name: &ref_67
                 required: MANDATORY
                 type: string
                 owner: BAP
@@ -18361,21 +21225,21 @@ x-attributes:
                 owner: BAP
                 usage: Dwarka, Delhi-110075
                 description: Describes the billing address.
-              state: &ref_66
+              state: &ref_68
                 name:
                   required: MANDATORY
                   type: string
                   owner: BAP
                   usage: Delhi
                   description: Describes the billing's state name.
-              city: &ref_67
+              city: &ref_69
                 name:
                   required: MANDATORY
                   type: string
                   owner: BAP
                   usage: Delhi
                   description: Describes the billing city name.
-              organization: &ref_68
+              organization: &ref_70
                 descriptor:
                   name:
                     required: MANDATORY
@@ -18389,25 +21253,25 @@ x-attributes:
                   owner: BAP
                   usage: ONDC, Delhi-110049
                   description: Describes the organization address.
-              email: &ref_69
+              email: &ref_71
                 required: MANDATORY
                 type: string
                 owner: BAP
                 usage: email@ondc.org
                 description: Describes the billing email.
-              phone: &ref_70
+              phone: &ref_72
                 required: MANDATORY
                 type: string
                 owner: BAP
                 usage: ONDC, Delhi-110049
                 description: Describes the billing phone.
-              tax_id: &ref_71
+              tax_id: &ref_73
                 required: MANDATORY
                 type: string
                 owner: BAP
                 usage: GSTIN1234567890
                 description: Describes the tax id.
-            fulfillments: &ref_55
+            fulfillments: &ref_57
               id:
                 required: MANDATORY
                 type: string
@@ -18470,13 +21334,13 @@ x-attributes:
                     description: Describes the customer email for fulfillments.
       on_init:
         context:
-          location: *ref_30
-          domain: *ref_31
-          timestamp: *ref_32
-          bap_id: *ref_33
-          transaction_id: *ref_34
-          message_id: *ref_35
-          version: *ref_36
+          location: *ref_32
+          domain: *ref_33
+          timestamp: *ref_34
+          bap_id: *ref_35
+          transaction_id: *ref_36
+          message_id: *ref_37
+          version: *ref_38
           action:
             required: MANDATORY
             type: string
@@ -18485,40 +21349,40 @@ x-attributes:
             description: >-
               Describes the Beckn protocol method being called by the sender and
               executed at the receiver.
-          bap_uri: *ref_38
-          bpp_uri: *ref_40
-          bpp_id: *ref_41
-          ttl: *ref_39
+          bap_uri: *ref_40
+          bpp_uri: *ref_42
+          bpp_id: *ref_43
+          ttl: *ref_41
         message:
           order:
-            provider: *ref_46
-            items: &ref_59
-              id: *ref_43
-              add_ons: *ref_45
-              quantity: *ref_50
-            quote: *ref_51
+            provider: *ref_48
+            items: &ref_61
+              id: *ref_45
+              add_ons: *ref_47
+              quantity: *ref_52
+            quote: *ref_53
             payments:
-              id: *ref_48
-              type: *ref_49
-              status: &ref_56
+              id: *ref_50
+              type: *ref_51
+              status: &ref_58
                 required: MANDATORY
                 type: string
                 owner: BAP
                 usage: NOT_PAID
                 description: Describes the payment status.
-              collected_by: *ref_52
-              params: *ref_53
-            billing: *ref_54
-            fulfillments: *ref_55
+              collected_by: *ref_54
+              params: *ref_55
+            billing: *ref_56
+            fulfillments: *ref_57
       confirm:
         context:
-          location: *ref_30
-          domain: *ref_31
-          timestamp: *ref_32
-          bap_id: *ref_33
-          transaction_id: *ref_34
-          message_id: *ref_35
-          version: *ref_36
+          location: *ref_32
+          domain: *ref_33
+          timestamp: *ref_34
+          bap_id: *ref_35
+          transaction_id: *ref_36
+          message_id: *ref_37
+          version: *ref_38
           action:
             required: MANDATORY
             type: string
@@ -18527,22 +21391,22 @@ x-attributes:
             description: >-
               Describes the Beckn protocol method being called by the sender and
               executed at the receiver.
-          bap_uri: *ref_38
-          bpp_uri: *ref_40
-          bpp_id: *ref_41
-          ttl: *ref_39
+          bap_uri: *ref_40
+          bpp_uri: *ref_42
+          bpp_id: *ref_43
+          ttl: *ref_41
         message:
           order:
-            provider: *ref_46
-            items: *ref_47
-            payments: &ref_60
-              id: *ref_48
-              type: *ref_49
-              status: *ref_56
-              collected_by: *ref_52
+            provider: *ref_48
+            items: *ref_49
+            payments: &ref_62
+              id: *ref_50
+              type: *ref_51
+              status: *ref_58
+              collected_by: *ref_54
               params:
-                bank_account_number: *ref_57
-                virtual_payment_address: *ref_58
+                bank_account_number: *ref_59
+                virtual_payment_address: *ref_60
                 currency:
                   required: OPTIONAL
                   type: string
@@ -18561,17 +21425,17 @@ x-attributes:
                   owner: BAP
                   usage: INR
                   description: Describes the transaction id.
-            billing: *ref_54
-            fulfillments: *ref_55
+            billing: *ref_56
+            fulfillments: *ref_57
       on_confirm:
         context:
-          location: *ref_30
-          domain: *ref_31
-          timestamp: *ref_32
-          bap_id: *ref_33
-          transaction_id: *ref_34
-          message_id: *ref_35
-          version: *ref_36
+          location: *ref_32
+          domain: *ref_33
+          timestamp: *ref_34
+          bap_id: *ref_35
+          transaction_id: *ref_36
+          message_id: *ref_37
+          version: *ref_38
           action:
             required: MANDATORY
             type: string
@@ -18580,13 +21444,13 @@ x-attributes:
             description: >-
               Describes the Beckn protocol method being called by the sender and
               executed at the receiver.
-          bap_uri: *ref_38
-          bpp_uri: *ref_40
-          bpp_id: *ref_41
-          ttl: *ref_39
+          bap_uri: *ref_40
+          bpp_uri: *ref_42
+          bpp_id: *ref_43
+          ttl: *ref_41
         message:
           order:
-            id: &ref_61
+            id: &ref_63
               required: MANDATORY
               type: string
               owner: BPP
@@ -18598,13 +21462,13 @@ x-attributes:
               owner: BPP
               usage: ACTIVE
               description: Describes the order status.
-            provider: *ref_46
-            items: *ref_59
-            quote: *ref_51
-            payments: *ref_60
-            billing: *ref_54
-            fulfillments: *ref_55
-            updated_at: &ref_62
+            provider: *ref_48
+            items: *ref_61
+            quote: *ref_53
+            payments: *ref_62
+            billing: *ref_56
+            fulfillments: *ref_57
+            updated_at: &ref_64
               required: MANDATORY
               type: string
               owner: BPP
@@ -18612,13 +21476,13 @@ x-attributes:
               description: Describes the order updated at value.
       status:
         context:
-          location: *ref_30
-          domain: *ref_31
-          timestamp: *ref_32
-          bap_id: *ref_33
-          transaction_id: *ref_34
-          message_id: *ref_35
-          version: *ref_36
+          location: *ref_32
+          domain: *ref_33
+          timestamp: *ref_34
+          bap_id: *ref_35
+          transaction_id: *ref_36
+          message_id: *ref_37
+          version: *ref_38
           action:
             required: MANDATORY
             type: string
@@ -18627,21 +21491,21 @@ x-attributes:
             description: >-
               Describes the Beckn protocol method being called by the sender and
               executed at the receiver.
-          bap_uri: *ref_38
-          bpp_uri: *ref_40
-          bpp_id: *ref_41
-          ttl: *ref_39
+          bap_uri: *ref_40
+          bpp_uri: *ref_42
+          bpp_id: *ref_43
+          ttl: *ref_41
         message:
-          order_id: *ref_61
+          order_id: *ref_63
       on_status:
         context:
-          location: *ref_30
-          domain: *ref_31
-          timestamp: *ref_32
-          bap_id: *ref_33
-          transaction_id: *ref_34
-          message_id: *ref_35
-          version: *ref_36
+          location: *ref_32
+          domain: *ref_33
+          timestamp: *ref_34
+          bap_id: *ref_35
+          transaction_id: *ref_36
+          message_id: *ref_37
+          version: *ref_38
           action:
             required: MANDATORY
             type: string
@@ -18650,32 +21514,32 @@ x-attributes:
             description: >-
               Describes the Beckn protocol method being called by the sender and
               executed at the receiver.
-          bap_uri: *ref_38
-          bpp_uri: &ref_63
+          bap_uri: *ref_40
+          bpp_uri: &ref_65
             required: MANDATORY
             type: string
             owner: BPP
             usage: https://ondc.hotelbpp.com/
             description: Describes subscriber URL of the BPP for accepting calls from BAPs.
-          bpp_id: *ref_41
-          ttl: *ref_39
+          bpp_id: *ref_43
+          ttl: *ref_41
         message:
           order:
-            id: *ref_61
-            status: &ref_64
+            id: *ref_63
+            status: &ref_66
               required: MANDATORY
               type: string
               owner: BPP
               usage: COMPLETED
               description: Describes the order status.
-            provider: *ref_46
-            items: *ref_59
-            quote: *ref_51
-            payments: *ref_60
-            billing: *ref_54
-            fulfillments: *ref_55
-            updated_at: *ref_62
-            documents: &ref_72
+            provider: *ref_48
+            items: *ref_61
+            quote: *ref_53
+            payments: *ref_62
+            billing: *ref_56
+            fulfillments: *ref_57
+            updated_at: *ref_64
+            documents: &ref_74
               descriptor:
                 code:
                   required: MANDATORY
@@ -18691,13 +21555,13 @@ x-attributes:
                 description: Describes the URL of the document
       update:
         context:
-          location: *ref_30
-          domain: *ref_31
-          timestamp: *ref_32
-          bap_id: *ref_33
-          transaction_id: *ref_34
-          message_id: *ref_35
-          version: *ref_36
+          location: *ref_32
+          domain: *ref_33
+          timestamp: *ref_34
+          bap_id: *ref_35
+          transaction_id: *ref_36
+          message_id: *ref_37
+          version: *ref_38
           action:
             required: MANDATORY
             type: string
@@ -18706,10 +21570,10 @@ x-attributes:
             description: >-
               Describes the Beckn protocol method being called by the sender and
               executed at the receiver.
-          bap_uri: *ref_38
-          bpp_uri: *ref_40
-          bpp_id: *ref_41
-          ttl: *ref_39
+          bap_uri: *ref_40
+          bpp_uri: *ref_42
+          bpp_id: *ref_43
+          ttl: *ref_41
         message:
           update_target:
             required: MANDATORY
@@ -18725,16 +21589,16 @@ x-attributes:
                 owner: BAP
                 usage: Dwarka, Delhi-110076
                 description: Describes the billing address.
-            id: *ref_61
+            id: *ref_63
       on_update:
         context:
-          location: *ref_30
-          domain: *ref_31
-          timestamp: *ref_32
-          bap_id: *ref_33
-          transaction_id: *ref_34
-          message_id: *ref_35
-          version: *ref_36
+          location: *ref_32
+          domain: *ref_33
+          timestamp: *ref_34
+          bap_id: *ref_35
+          transaction_id: *ref_36
+          message_id: *ref_37
+          version: *ref_38
           action:
             required: MANDATORY
             type: string
@@ -18743,44 +21607,44 @@ x-attributes:
             description: >-
               Describes the Beckn protocol method being called by the sender and
               executed at the receiver.
-          bap_uri: *ref_38
-          bpp_uri: *ref_63
-          bpp_id: *ref_41
-          ttl: *ref_39
+          bap_uri: *ref_40
+          bpp_uri: *ref_65
+          bpp_id: *ref_43
+          ttl: *ref_41
         message:
           order:
-            id: *ref_61
-            status: *ref_64
-            provider: *ref_46
-            items: *ref_59
-            quote: *ref_51
-            payments: *ref_60
+            id: *ref_63
+            status: *ref_66
+            provider: *ref_48
+            items: *ref_61
+            quote: *ref_53
+            payments: *ref_62
             billing:
-              name: *ref_65
+              name: *ref_67
               address:
                 required: MANDATORY
                 type: string
                 owner: BAP
                 usage: Dwarka, Delhi-110076
                 description: Describes the billing address.
-              state: *ref_66
-              city: *ref_67
-              organization: *ref_68
-              email: *ref_69
-              phone: *ref_70
-              tax_id: *ref_71
-            fulfillments: *ref_55
-            updated_at: *ref_62
-            documents: *ref_72
+              state: *ref_68
+              city: *ref_69
+              organization: *ref_70
+              email: *ref_71
+              phone: *ref_72
+              tax_id: *ref_73
+            fulfillments: *ref_57
+            updated_at: *ref_64
+            documents: *ref_74
       cancel:
         context:
-          location: *ref_30
-          domain: *ref_31
-          timestamp: *ref_32
-          bap_id: *ref_33
-          transaction_id: *ref_34
-          message_id: *ref_35
-          version: *ref_36
+          location: *ref_32
+          domain: *ref_33
+          timestamp: *ref_34
+          bap_id: *ref_35
+          transaction_id: *ref_36
+          message_id: *ref_37
+          version: *ref_38
           action:
             required: MANDATORY
             type: string
@@ -18789,19 +21653,19 @@ x-attributes:
             description: >-
               Describes the Beckn protocol method being called by the sender and
               executed at the receiver.
-          bap_uri: *ref_38
-          bpp_uri: *ref_40
-          bpp_id: *ref_41
-          ttl: *ref_39
+          bap_uri: *ref_40
+          bpp_uri: *ref_42
+          bpp_id: *ref_43
+          ttl: *ref_41
         message:
-          order_id: *ref_61
+          order_id: *ref_63
           cancellation_reason_id:
             required: MANDATORY
             type: string
             owner: BAP
             usage: 1
             description: Describes the cancellation reason id.
-          descriptor: &ref_73
+          descriptor: &ref_75
             short_desc:
               required: OPTIONAL
               type: string
@@ -18816,13 +21680,13 @@ x-attributes:
               description: Describes the long description.
       on_cancel:
         context:
-          location: *ref_30
-          domain: *ref_31
-          timestamp: *ref_32
-          bap_id: *ref_33
-          transaction_id: *ref_34
-          message_id: *ref_35
-          version: *ref_36
+          location: *ref_32
+          domain: *ref_33
+          timestamp: *ref_34
+          bap_id: *ref_35
+          transaction_id: *ref_36
+          message_id: *ref_37
+          version: *ref_38
           action:
             required: MANDATORY
             type: string
@@ -18831,13 +21695,13 @@ x-attributes:
             description: >-
               Describes the Beckn protocol method being called by the sender and
               executed at the receiver.
-          bap_uri: *ref_38
-          bpp_uri: *ref_40
-          bpp_id: *ref_41
-          ttl: *ref_39
+          bap_uri: *ref_40
+          bpp_uri: *ref_42
+          bpp_id: *ref_43
+          ttl: *ref_41
         message:
           order:
-            id: *ref_61
+            id: *ref_63
             status:
               required: MANDATORY
               type: string
@@ -18858,8 +21722,8 @@ x-attributes:
                   owner: BAP
                   usage: 1
                   description: Describes the order cancellation reason id.
-                descriptor: *ref_73
-            updated_at: *ref_62
+                descriptor: *ref_75
+            updated_at: *ref_64
 x-sandboxui:
   dropdown:
     - environment-name: staging
