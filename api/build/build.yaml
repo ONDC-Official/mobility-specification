@@ -1095,6 +1095,10 @@ components:
         ttl:
           description: Duration in seconds after which this catalog will expire
           type: string
+        categories:
+          type: array
+          items:
+            $ref: '#/components/schemas/Category'
     Category:
       description: A label under which a collection of items can be grouped.
       type: object
@@ -1280,6 +1284,8 @@ components:
           type: string
         status:
           type: string
+        value:
+          type: string
     Customer:
       description: Describes a customer buying/availing a product or a service
       type: object
@@ -1325,6 +1331,9 @@ components:
           type: array
           items:
             $ref: '#/components/schemas/Image'
+        id:
+          description: ID of the descriptor(supplier).
+          type: string
     Domain:
       description: >-
         Described the industry sector or sub-sector. The network policy should
@@ -2413,6 +2422,12 @@ components:
           type: array
           items:
             $ref: '#/components/schemas/Credential'
+        category_ids:
+          description: Categories this item can be listed under
+          type: array
+          items:
+            allOf:
+              - $ref: '#/components/schemas/Category/properties/id'
     Quotation:
       description: >-
         Describes a quote. It is the estimated price of products or services
@@ -3756,150 +3771,30 @@ x-flows:
                   images:
                     - url: https://api.unreserved-entry-pass.com/logos/logo.ico
                       size_type: xs
+                categories:
+                  - descriptor:
+                      name: Culture & Heritage
+                      code: CULTURE_HERITAGE
+                    id: C1
+                  - descriptor:
+                      name: Monument & Historical Site
+                      code: MONUMENT_HISTORICAL_SITE
+                    parent_category_id: C1
+                    id: C4
+                  - descriptor:
+                      name: Museum & Galleries
+                      code: MUSEUM_GALLERIES
+                      short_desc: Represents type of category.
+                    parent_category_id: C1
+                    id: C5
+                  - descriptor:
+                      name: Others
+                      code: OTHERS
+                    parent_category_id: C1
+                    id: C8
                 providers:
                   - id: P1
-                    supplier:
-                      id: S1
-                      ownership_type: GOVERNMENT
-                    rating: 4.5 | 5000
-                    descriptor:
-                      name: India tourism
-                      short_desc: Online Ticket Booking Service
-                      images:
-                        - url: >-
-                            https://api.unreserved-entry-pass.com/sites/default/files/event/logo/event_logo_2.png
-                          size_type: xs
-                    categories:
-                      - descriptor:
-                          name: Culture & Heritage
-                          code: CULTURE_HERITAGE
-                        id: C1
-                      - descriptor:
-                          name: Standard
-                        parent_category_id: C1
-                        id: C2
-                      - descriptor:
-                          name: Premium
-                        parent_category_id: C1
-                        id: C3
-                      - descriptor:
-                          name: Monument & Historical Site
-                          code: MONUMENT_HISTORICAL_SITE
-                        parent_category_id: C1
-                        id: C4
-                      - descriptor:
-                          name: Museum & Galleries
-                          code: MUSEUM_GALLERIES
-                          short_desc: Represents type of category.
-                        parent_category_id: C1
-                        id: C5
-                      - descriptor:
-                          name: Others
-                          code: OTHERS
-                        parent_category_id: C1
-                        id: C8
-                    creds:
-                      - type: Ministry Of Tourism
-                        issue_date: '2026-03-20T05:28:04.300Z'
-                        expiry_date: '2026-10-20T05:28:04.300Z'
-                        status: VERIFIED
-                    time:
-                      range:
-                        start: '2024-06-14T05:30:00.000Z'
-                        end: '2024-06-14T23:30:00.000Z'
-                    locations:
-                      - id: L1
-                        gps: 28.524596, 77.185577
-                        city:
-                          code: std:011
-                        descriptor:
-                          name: Qutab Minar
-                          short_desc: >-
-                            Seth Sarai, Mehrauli, New Delhi, Delhi. The Qutb
-                            Minar, also spelled Qutub Minar and Qutab Minar, is
-                            a minaret and "victory tower" that forms part of the
-                            Qutb complex
-                          additional_desc:
-                            url: >-
-                              https://api.unreserved-entry-pass.com/sites/additional-info
-                            content_type: text/plain
-                          images:
-                            - url: >-
-                                https://api.unreserved-entry-pass.com/sites/images/location.png
-                              size_type: md
-                        rating: 5 | 890
-                        time:
-                          - label: OPERATIONAL_HOURS
-                            days: 1,2,3,4,5,6,7
-                            schedule:
-                              holidays:
-                                - '2026-01-26T00:00:00.000Z'
-                                - '2026-08-15T00:00:00.000Z'
-                            range:
-                              start: '2026-01-26T09:00:00Z'
-                              end: '2026-01-26T11:00:00Z'
-                      - id: L2
-                        gps: 28.5244946, 77.1855177
-                        city:
-                          code: std:011
-                        descriptor:
-                          name: Red Fort
-                          short_desc: >-
-                            Red Fort, Mughal fort in Old Delhi, India. It was
-                            built by Shah Jahān in the mid-17th century and
-                            remains a major tourist attraction.
-                          additional_desc:
-                            url: >-
-                              https://api.unreserved-entry-pass.com/sites/additional-info
-                            content_type: text/plain
-                          images:
-                            - url: >-
-                                https://api.unreserved-entry-pass.com/sites/images/location.png
-                              size_type: md
-                        rating: 4 | 900
-                        time:
-                          - label: OPERATIONAL_HOURS
-                            days: '1'
-                            range:
-                              start: '2026-01-26T09:00:00Z'
-                              end: '2026-01-26T09:00:00Z'
-                          - label: OPERATIONAL_HOURS
-                            days: '2'
-                            range:
-                              start: '2026-01-26T09:00:00Z'
-                              end: '2026-01-26T11:00:00Z'
-                          - label: OPERATIONAL_HOURS
-                            days: '3'
-                            range:
-                              start: '2026-01-26T09:00:00Z'
-                              end: '2026-01-26T11:00:00Z'
-                          - label: OPERATIONAL_HOURS
-                            days: '4'
-                            range:
-                              start: '2026-01-26T09:00:00Z'
-                              end: '2026-01-26T11:00:00Z'
-                          - label: OPERATIONAL_HOURS
-                            days: '5'
-                            range:
-                              start: '2026-01-26T09:00:00Z'
-                              end: '2026-01-26T11:00:00Z'
-                          - label: OPERATIONAL_HOURS
-                            days: '6'
-                            range:
-                              start: '2026-01-26T09:00:00Z'
-                              end: '2026-01-26T11:00:00Z'
-                          - label: OPERATIONAL_HOURS
-                            days: '7'
-                            range:
-                              start: '2026-01-26T09:00:00Z'
-                              end: '2026-01-26T11:00:00Z'
-                          - label: HOLIDAY
-                            schedule:
-                              holidays:
-                                - '2026-01-26T00:00:00.000Z'
-                                - '2026-08-15T00:00:00.000Z'
-                    payments:
-                      - collected_by: BAP
+                  - id: P2
                 tags:
                   - descriptor:
                       code: BAP_TERMS
@@ -3983,7 +3878,7 @@ x-flows:
               timestamp: '2024-06-26T04:43:16.000Z'
               bap_id: api.example-bap.com
               transaction_id: cf7bb367-c820-4bc9-9be8-f548e0bbf222
-              message_id: 84e573df-0f06-449b-9f02-7bf1f1694d83
+              message_id: 0e035130-d548-46c3-a4af-28a65f2d5192
               version: 2.0.0
               action: on_search
               bap_uri: https://api.example-bap.com/beckn/
@@ -4000,22 +3895,18 @@ x-flows:
                       size_type: xs
                 providers:
                   - id: P1
-                    supplier:
-                      id: S1
-                      ownership_type: GOVERNMENT
                     rating: 4.5 | 5000
                     descriptor:
+                      id: S1
                       name: India tourism
                       short_desc: Online Ticket Booking Service
                       images:
                         - url: >-
                             https://api.unreserved-entry-pass.com/sites/default/files/event/logo/event_logo_2.png
                           size_type: xs
+                    category_ids:
+                      - C1
                     categories:
-                      - descriptor:
-                          name: Culture & Heritage
-                          code: CULTURE_HERITAGE
-                        id: C1
                       - descriptor:
                           name: Standard
                         parent_category_id: C1
@@ -4024,32 +3915,6 @@ x-flows:
                           name: Premium
                         parent_category_id: C1
                         id: C3
-                      - descriptor:
-                          name: Monument & Historical Site
-                          code: MONUMENT_HISTORICAL_SITE
-                        parent_category_id: C1
-                        id: C4
-                      - descriptor:
-                          name: Museum & Galleries
-                          code: MUSEUM_GALLERIES
-                          short_desc: Represents type of category.
-                        parent_category_id: C1
-                        id: C5
-                      - descriptor:
-                          name: Others
-                          code: OTHERS
-                        parent_category_id: C1
-                        id: C8
-                      - descriptor:
-                          name: Handicraft
-                          code: HANDICRAFT
-                        parent_category_id: C1
-                        id: C9
-                      - descriptor:
-                          name: Handloom
-                          code: HANDLOOM
-                        parent_category_id: C1
-                        id: C10
                     time:
                       range:
                         start: '2024-06-14T05:30:00.000Z'
@@ -4057,6 +3922,7 @@ x-flows:
                     locations:
                       - id: L1
                         gps: 28.524596, 77.185577
+                        rating: 5 | 890
                         city:
                           code: std:011
                         descriptor:
@@ -4074,7 +3940,6 @@ x-flows:
                             - url: >-
                                 https://api.unreserved-entry-pass.com/sites/images/location.png
                               size_type: md
-                        rating: 5 | 890
                         time:
                           - label: OPERATIONAL_HOURS
                             days: 1,2,3,4,5,6,7
@@ -4146,6 +4011,12 @@ x-flows:
                                 - '2026-01-26T00:00:00.000Z'
                                 - '2026-08-15T00:00:00.000Z'
                     creds:
+                      - type: OWNERSHIP
+                        value: GOVERNMENT
+                        id: >-
+                          {{The ID will be a randomly generated UUID for
+                          self-declared ownership or a registry-assigned
+                          Credential ID for verified credentials.}}
                       - type: Ministry Of Tourism
                         issue_date: '2026-03-20T05:28:04.300Z'
                         expiry_date: '2026-10-20T05:28:04.300Z'
@@ -4703,6 +4574,7 @@ x-flows:
                           - L1
                         category_ids:
                           - C2
+                        net_rate_allowed: true
                         time:
                           label: VALIDITY
                           duration: P2D
@@ -4771,6 +4643,7 @@ x-flows:
                         parent_item_id: I0_2
                         location_ids:
                           - L1
+                        net_rate_allowed: true
                         category_ids:
                           - C2
                         price:
@@ -4862,6 +4735,7 @@ x-flows:
                           - L1
                         category_ids:
                           - C2
+                        net_rate_allowed: true
                         price:
                           currency: INR
                           value: '150'
@@ -4939,6 +4813,7 @@ x-flows:
                     fulfillments:
                       - id: F1
                         type: VISIT
+                        rating: 4 | 900
                         stops:
                           - type: START
                             id: '1'
@@ -4989,6 +4864,7 @@ x-flows:
                           category: SITE
                       - id: F2
                         type: VISIT
+                        rating: 5 | 900
                         stops:
                           - type: START
                             id: '1'
@@ -5121,23 +4997,19 @@ x-flows:
                     - url: https://api.unreserved-entry-pass.com/logos/logo.ico
                       size_type: xs
                 providers:
-                  - id: P1
+                  - id: P2
                     rating: 4.5 | 5000
-                    supplier:
-                      id: S1
-                      ownership_type: GOVERNMENT
                     descriptor:
+                      id: S1
                       name: India tourism
                       short_desc: Online Ticket Booking Service
                       images:
                         - url: >-
                             https://api.unreserved-entry-pass.com/sites/default/files/event/logo/event_logo_2.png
                           size_type: xs
+                    category_ids:
+                      - C1
                     categories:
-                      - descriptor:
-                          name: Culture & Heritage
-                          code: CULTURE_HERITAGE
-                        id: C1
                       - descriptor:
                           name: Standard
                         parent_category_id: C1
@@ -5146,32 +5018,6 @@ x-flows:
                           name: Premium
                         parent_category_id: C1
                         id: C3
-                      - descriptor:
-                          name: Monument & Historical Site
-                          code: MONUMENT_HISTORICAL_SITE
-                        parent_category_id: C1
-                        id: C4
-                      - descriptor:
-                          name: Museum & Galleries
-                          code: MUSEUM_GALLERIES
-                          short_desc: Represents type of category.
-                        parent_category_id: C1
-                        id: C5
-                      - descriptor:
-                          name: Others
-                          code: OTHERS
-                        parent_category_id: C1
-                        id: C8
-                      - descriptor:
-                          name: Handicraft
-                          code: HANDICRAFT
-                        parent_category_id: C1
-                        id: C9
-                      - descriptor:
-                          name: Handloom
-                          code: HANDLOOM
-                        parent_category_id: C1
-                        id: C10
                     time:
                       range:
                         start: '2024-06-14T05:30:00.000Z'
@@ -5268,6 +5114,12 @@ x-flows:
                                 - '2026-01-26T00:00:00.000Z'
                                 - '2026-08-15T00:00:00.000Z'
                     creds:
+                      - type: OWNERSHIP
+                        value: GOVERNMENT
+                        id: >-
+                          {{The ID will be a randomly generated UUID for
+                          self-declared ownership or a registry-assigned
+                          Credential ID for verified credentials.}}
                       - type: Ministry Of Tourism
                         issue_date: '2026-03-20T05:28:04.300Z'
                         expiry_date: '2026-10-20T05:28:04.300Z'
@@ -6364,9 +6216,8 @@ x-flows:
               ttl: PT30S
             message:
               intent:
-                category:
-                  descriptor:
-                    code: CULTURE_HERITAGE
+                provider:
+                  id: P2
                 fulfillment:
                   stops:
                     - type: START
