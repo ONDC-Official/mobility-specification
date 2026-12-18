@@ -1095,6 +1095,10 @@ components:
         ttl:
           description: Duration in seconds after which this catalog will expire
           type: string
+        categories:
+          type: array
+          items:
+            $ref: '#/components/schemas/Category'
     Category:
       description: A label under which a collection of items can be grouped.
       type: object
@@ -1280,6 +1284,8 @@ components:
           type: string
         status:
           type: string
+        value:
+          type: string
     Customer:
       description: Describes a customer buying/availing a product or a service
       type: object
@@ -1325,6 +1331,9 @@ components:
           type: array
           items:
             $ref: '#/components/schemas/Image'
+        id:
+          description: ID of the descriptor(supplier).
+          type: string
     Domain:
       description: >-
         Described the industry sector or sub-sector. The network policy should
@@ -2413,6 +2422,12 @@ components:
           type: array
           items:
             $ref: '#/components/schemas/Credential'
+        category_ids:
+          description: Categories this item can be listed under
+          type: array
+          items:
+            allOf:
+              - $ref: '#/components/schemas/Category/properties/id'
     Quotation:
       description: >-
         Describes a quote. It is the estimated price of products or services
@@ -5661,110 +5676,75 @@ x-flows:
                   images:
                     - url: https://remote-image.ondc.hotelbpp.com
                       size_type: xs
+                categories:
+                  - id: C1
+                    descriptor:
+                      code: VILLA
+                      name: Villa
+                  - id: C2
+                    descriptor:
+                      code: HOMESTAY
+                      name: Homestay
+                  - id: C3
+                    descriptor:
+                      code: COTTAGE
+                      name: Cottage
+                  - id: C4
+                    descriptor:
+                      code: APARTMENT
+                      name: Apartment
+                  - id: C5
+                    descriptor:
+                      code: APART_HOTEL
+                      name: Apart-Hotel
+                  - id: C6
+                    descriptor:
+                      code: HOSTEL
+                      name: Hostel
+                  - id: C7
+                    descriptor:
+                      code: BED_AND_BREAKFAST
+                      name: Bed and Breakfast
+                  - id: C8
+                    descriptor:
+                      code: FARMHOUSE
+                      name: Farmhouse
+                  - id: C9
+                    descriptor:
+                      code: CAMP
+                      name: Camp
+                  - id: C10
+                    descriptor:
+                      code: BEACH_HUT
+                      name: Beach Hut
+                  - id: C11
+                    descriptor:
+                      code: TREEHOUSE
+                      name: Treehouse
+                  - id: C12
+                    descriptor:
+                      code: DHARAMSHALA
+                      name: Dharamshala
+                  - id: C13
+                    descriptor:
+                      code: ASHRAM
+                      name: Ashram
+                  - id: C14
+                    descriptor:
+                      code: HOLIDAY_HOME
+                      name: Holiday Home
+                  - id: C15
+                    descriptor:
+                      code: RV
+                      name: RV (Recreational Vehicle)
+                  - id: C16
+                    descriptor:
+                      code: LUXURY_CAMPS
+                      name: Luxury Camps
                 providers:
                   - id: P1
-                    rating: 4.5 | 5000
-                    supplier:
-                      id: S1
-                      ownership_type: GOVERNMENT
-                    time:
-                      label: ENABLE
-                      timestamp: '2023-12-20T05:28:04.300Z'
-                    descriptor:
-                      name: ONDC Hotel Provider ABC
-                      code: Hotel
-                      short_desc: Hotel ABC ONDC is a renowned hotel provider in India
-                      long_desc: >-
-                        Hotel ABC ONDC Provider is equipped with a variety of
-                        on-site amenities to enhance the overall quality and
-                        enjoyment of your experience
-                      images:
-                        - url: https://remote-image-ABC.ondc.hotelbpp.com
-                          size_type: xs
-                        - url: https://remote-image-ABC-2.ondc.hotelbpp.com
-                          size_type: xs
-                    locations:
-                      - id: L1
-                        gps: 12.889849, 78.006663
-                        address: M.Hosahalli
-                        city:
-                          name: Bangalore
-                        state:
-                          name: Karnataka
-                        area_code: '563139'
-                        rating: 5 | 996
-                    categories:
-                      - id: C1
-                        descriptor:
-                          code: VILLA
-                          name: Villa
-                      - id: C2
-                        descriptor:
-                          code: HOMESTAY
-                          name: Homestay
-                      - id: C3
-                        descriptor:
-                          code: COTTAGE
-                          name: Cottage
-                      - id: C4
-                        descriptor:
-                          code: APARTMENT
-                          name: Apartment
-                      - id: C5
-                        descriptor:
-                          code: APART_HOTEL
-                          name: Apart-Hotel
-                      - id: C6
-                        descriptor:
-                          code: HOSTEL
-                          name: Hostel
-                      - id: C7
-                        descriptor:
-                          code: BED_AND_BREAKFAST
-                          name: Bed and Breakfast
-                      - id: C8
-                        descriptor:
-                          code: FARMHOUSE
-                          name: Farmhouse
-                      - id: C9
-                        descriptor:
-                          code: CAMP
-                          name: Camp
-                      - id: C10
-                        descriptor:
-                          code: BEACH_HUT
-                          name: Beach Hut
-                      - id: C11
-                        descriptor:
-                          code: TREEHOUSE
-                          name: Treehouse
-                      - id: C12
-                        descriptor:
-                          code: DHARAMSHALA
-                          name: Dharamshala
-                      - id: C13
-                        descriptor:
-                          code: ASHRAM
-                          name: Ashram
-                      - id: C14
-                        descriptor:
-                          code: HOLIDAY_HOME
-                          name: Holiday Home
-                      - id: C15
-                        descriptor:
-                          code: RV
-                          name: RV (Recreational Vehicle)
-                      - id: C16
-                        descriptor:
-                          code: LUXURY_CAMPS
-                          name: Luxury Camps
-                    payments:
-                      - id: pymnt-1
-                        type: PRE_ORDER
-                      - id: pymnt-2
-                        type: ON_FULFILLMENT
-                      - id: pymnt-3
-                        type: PART_PAYMENT
+                  - id: P2
+                  - id: P3
                 tags:
                   - descriptor:
                       code: PAGINATION
@@ -5855,6 +5835,7 @@ x-flows:
                       label: ENABLE
                       timestamp: '2023-12-20T05:28:04.300Z'
                     descriptor:
+                      id: S1
                       name: ONDC Hotel Provider ABC
                       code: Hotel
                       short_desc: Hotel ABC ONDC is a renowned hotel provider in India
@@ -6035,6 +6016,12 @@ x-flows:
                           size_type: xs
                           name: Water Sports & Activities
                     creds:
+                      - type: OWNERSHIP
+                        value: GOVERNMENT
+                        id: >-
+                          {{The ID will be a randomly generated UUID for
+                          self-declared ownership or a registry-assigned
+                          Credential ID for verified credentials.}}
                       - type: Ministry Of Tourism
                         issue_date: '2026-03-20T05:28:04.300Z'
                         expiry_date: '2026-10-20T05:28:04.300Z'
@@ -6051,71 +6038,17 @@ x-flows:
                         rating: 5 | 996
                         country:
                           name: India
+                    category_ids:
+                      - C1
+                      - C2
+                      - C3
                     categories:
-                      - id: C1
+                      - id: dlx-1234
                         descriptor:
-                          code: VILLA
-                          name: Villa
-                      - id: C2
+                          name: Deluxe Room
+                      - id: fml-ste
                         descriptor:
-                          code: HOMESTAY
-                          name: Homestay
-                      - id: C3
-                        descriptor:
-                          code: COTTAGE
-                          name: Cottage
-                      - id: C4
-                        descriptor:
-                          code: APARTMENT
-                          name: Apartment
-                      - id: C5
-                        descriptor:
-                          code: APART_HOTEL
-                          name: Apart-Hotel
-                      - id: C6
-                        descriptor:
-                          code: HOSTEL
-                          name: Hostel
-                      - id: C7
-                        descriptor:
-                          code: BED_AND_BREAKFAST
-                          name: Bed and Breakfast
-                      - id: C8
-                        descriptor:
-                          code: FARMHOUSE
-                          name: Farmhouse
-                      - id: C9
-                        descriptor:
-                          code: CAMP
-                          name: Camp
-                      - id: C10
-                        descriptor:
-                          code: BEACH_HUT
-                          name: Beach Hut
-                      - id: C11
-                        descriptor:
-                          code: TREEHOUSE
-                          name: Treehouse
-                      - id: C12
-                        descriptor:
-                          code: DHARAMSHALA
-                          name: Dharamshala
-                      - id: C13
-                        descriptor:
-                          code: ASHRAM
-                          name: Ashram
-                      - id: C14
-                        descriptor:
-                          code: HOLIDAY_HOME
-                          name: Holiday Home
-                      - id: C15
-                        descriptor:
-                          code: RV
-                          name: RV (Recreational Vehicle)
-                      - id: C16
-                        descriptor:
-                          code: LUXURY_CAMPS
-                          name: Luxury Camps
+                          name: Family Suite
                     payments:
                       - id: pymnt-1
                         type: PRE_ORDER
@@ -8412,12 +8345,13 @@ x-flows:
                     - url: https://remote-image.ondc.hotelbpp.com
                       size_type: xs
                 providers:
-                  - id: P1
+                  - id: P2
                     rating: 4.5 | 5000
                     time:
                       label: ENABLE
                       timestamp: '2023-12-20T05:28:04.300Z'
                     descriptor:
+                      id: S1
                       name: ONDC Hotel Provider ABC
                       code: Hotel
                       short_desc: Hotel ABC ONDC is a renowned hotel provider in India
@@ -8598,6 +8532,12 @@ x-flows:
                           size_type: xs
                           name: Water Sports & Activities
                     creds:
+                      - type: OWNERSHIP
+                        value: GOVERNMENT
+                        id: >-
+                          {{The ID will be a randomly generated UUID for
+                          self-declared ownership or a registry-assigned
+                          Credential ID for verified credentials.}}
                       - type: Ministry Of Tourism
                         issue_date: '2026-03-20T05:28:04.300Z'
                         expiry_date: '2026-10-20T05:28:04.300Z'
@@ -8614,71 +8554,17 @@ x-flows:
                         rating: 5 | 996
                         country:
                           name: India
+                    category_ids:
+                      - C1
+                      - C2
+                      - C3
                     categories:
-                      - id: C1
+                      - id: dlx-1234
                         descriptor:
-                          code: VILLA
-                          name: Villa
-                      - id: C2
+                          name: Deluxe Room
+                      - id: fml-ste
                         descriptor:
-                          code: HOMESTAY
-                          name: Homestay
-                      - id: C3
-                        descriptor:
-                          code: COTTAGE
-                          name: Cottage
-                      - id: C4
-                        descriptor:
-                          code: APARTMENT
-                          name: Apartment
-                      - id: C5
-                        descriptor:
-                          code: APART_HOTEL
-                          name: Apart-Hotel
-                      - id: C6
-                        descriptor:
-                          code: HOSTEL
-                          name: Hostel
-                      - id: C7
-                        descriptor:
-                          code: BED_AND_BREAKFAST
-                          name: Bed and Breakfast
-                      - id: C8
-                        descriptor:
-                          code: FARMHOUSE
-                          name: Farmhouse
-                      - id: C9
-                        descriptor:
-                          code: CAMP
-                          name: Camp
-                      - id: C10
-                        descriptor:
-                          code: BEACH_HUT
-                          name: Beach Hut
-                      - id: C11
-                        descriptor:
-                          code: TREEHOUSE
-                          name: Treehouse
-                      - id: C12
-                        descriptor:
-                          code: DHARAMSHALA
-                          name: Dharamshala
-                      - id: C13
-                        descriptor:
-                          code: ASHRAM
-                          name: Ashram
-                      - id: C14
-                        descriptor:
-                          code: HOLIDAY_HOME
-                          name: Holiday Home
-                      - id: C15
-                        descriptor:
-                          code: RV
-                          name: RV (Recreational Vehicle)
-                      - id: C16
-                        descriptor:
-                          code: LUXURY_CAMPS
-                          name: Luxury Camps
+                          name: Family Suite
                     payments:
                       - id: pymnt-1
                         type: PRE_ORDER
@@ -8807,6 +8693,8 @@ x-flows:
                             start: '2023-12-20T05:28:04.300Z'
                             end: '2023-12-20T06:28:04.300Z'
                         net_rate_allowed: true
+                        convenience_terms:
+                          - discount_allowed: true
                         descriptor:
                           name: Family Suite
                           code: SUITE
@@ -8860,8 +8748,6 @@ x-flows:
                             issue_date: '2026-03-20T05:28:04.300Z'
                             expiry_date: '2026-10-20T05:28:04.300Z'
                             status: VERIFIED
-                        convenience_terms:
-                          - discount_allowed: true
                         tags:
                           - descriptor:
                               code: INCLUSIONS
@@ -10976,12 +10862,13 @@ x-flows:
                     - url: https://remote-image.ondc.hotelbpp.com
                       size_type: xs
                 providers:
-                  - id: P1
+                  - id: P3
                     rating: 4.5 | 5000
                     time:
                       label: ENABLE
                       timestamp: '2023-12-20T05:28:04.300Z'
                     descriptor:
+                      id: S1
                       name: ONDC Hotel Provider ABC
                       code: Hotel
                       short_desc: Hotel ABC ONDC is a renowned hotel provider in India
@@ -11162,6 +11049,12 @@ x-flows:
                           size_type: xs
                           name: Water Sports & Activities
                     creds:
+                      - type: OWNERSHIP
+                        value: GOVERNMENT
+                        id: >-
+                          {{The ID will be a randomly generated UUID for
+                          self-declared ownership or a registry-assigned
+                          Credential ID for verified credentials.}}
                       - type: Ministry Of Tourism
                         issue_date: '2026-03-20T05:28:04.300Z'
                         expiry_date: '2026-10-20T05:28:04.300Z'
@@ -11178,71 +11071,17 @@ x-flows:
                         rating: 5 | 996
                         country:
                           name: India
+                    category_ids:
+                      - C1
+                      - C2
+                      - C3
                     categories:
-                      - id: C1
+                      - id: dlx-1234
                         descriptor:
-                          code: VILLA
-                          name: Villa
-                      - id: C2
+                          name: Deluxe Room
+                      - id: fml-ste
                         descriptor:
-                          code: HOMESTAY
-                          name: Homestay
-                      - id: C3
-                        descriptor:
-                          code: COTTAGE
-                          name: Cottage
-                      - id: C4
-                        descriptor:
-                          code: APARTMENT
-                          name: Apartment
-                      - id: C5
-                        descriptor:
-                          code: APART_HOTEL
-                          name: Apart-Hotel
-                      - id: C6
-                        descriptor:
-                          code: HOSTEL
-                          name: Hostel
-                      - id: C7
-                        descriptor:
-                          code: BED_AND_BREAKFAST
-                          name: Bed and Breakfast
-                      - id: C8
-                        descriptor:
-                          code: FARMHOUSE
-                          name: Farmhouse
-                      - id: C9
-                        descriptor:
-                          code: CAMP
-                          name: Camp
-                      - id: C10
-                        descriptor:
-                          code: BEACH_HUT
-                          name: Beach Hut
-                      - id: C11
-                        descriptor:
-                          code: TREEHOUSE
-                          name: Treehouse
-                      - id: C12
-                        descriptor:
-                          code: DHARAMSHALA
-                          name: Dharamshala
-                      - id: C13
-                        descriptor:
-                          code: ASHRAM
-                          name: Ashram
-                      - id: C14
-                        descriptor:
-                          code: HOLIDAY_HOME
-                          name: Holiday Home
-                      - id: C15
-                        descriptor:
-                          code: RV
-                          name: RV (Recreational Vehicle)
-                      - id: C16
-                        descriptor:
-                          code: LUXURY_CAMPS
-                          name: Luxury Camps
+                          name: Family Suite
                     payments:
                       - id: pymnt-1
                         type: PRE_ORDER
@@ -13614,9 +13453,8 @@ x-flows:
               ttl: PT30S
             message:
               intent:
-                category:
-                  descriptor:
-                    code: HOTEL
+                provider:
+                  id: P1
                 tags:
                   - descriptor:
                       code: PAGINATION
@@ -13878,6 +13716,12 @@ x-flows:
                           size_type: xs
                           name: Water Sports & Activities
                     creds:
+                      - type: OWNERSHIP
+                        value: GOVERNMENT
+                        id: >-
+                          {{The ID will be a randomly generated UUID for
+                          self-declared ownership or a registry-assigned
+                          Credential ID for verified credentials.}}
                       - type: Ministry Of Tourism
                         issue_date: '2026-03-20T05:28:04.300Z'
                         expiry_date: '2026-10-20T05:28:04.300Z'
@@ -13894,71 +13738,17 @@ x-flows:
                         rating: 5 | 996
                         country:
                           name: India
+                    category_ids:
+                      - C1
+                      - C2
+                      - C3
                     categories:
-                      - id: C1
+                      - id: dlx-1234
                         descriptor:
-                          code: VILLA
-                          name: Villa
-                      - id: C2
+                          name: Deluxe Room
+                      - id: fml-ste
                         descriptor:
-                          code: HOMESTAY
-                          name: Homestay
-                      - id: C3
-                        descriptor:
-                          code: COTTAGE
-                          name: Cottage
-                      - id: C4
-                        descriptor:
-                          code: APARTMENT
-                          name: Apartment
-                      - id: C5
-                        descriptor:
-                          code: APART_HOTEL
-                          name: Apart-Hotel
-                      - id: C6
-                        descriptor:
-                          code: HOSTEL
-                          name: Hostel
-                      - id: C7
-                        descriptor:
-                          code: BED_AND_BREAKFAST
-                          name: Bed and Breakfast
-                      - id: C8
-                        descriptor:
-                          code: FARMHOUSE
-                          name: Farmhouse
-                      - id: C9
-                        descriptor:
-                          code: CAMP
-                          name: Camp
-                      - id: C10
-                        descriptor:
-                          code: BEACH_HUT
-                          name: Beach Hut
-                      - id: C11
-                        descriptor:
-                          code: TREEHOUSE
-                          name: Treehouse
-                      - id: C12
-                        descriptor:
-                          code: DHARAMSHALA
-                          name: Dharamshala
-                      - id: C13
-                        descriptor:
-                          code: ASHRAM
-                          name: Ashram
-                      - id: C14
-                        descriptor:
-                          code: HOLIDAY_HOME
-                          name: Holiday Home
-                      - id: C15
-                        descriptor:
-                          code: RV
-                          name: RV (Recreational Vehicle)
-                      - id: C16
-                        descriptor:
-                          code: LUXURY_CAMPS
-                          name: Luxury Camps
+                          name: Family Suite
                     payments:
                       - id: pymnt-1
                         type: PRE_ORDER
