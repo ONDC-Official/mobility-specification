@@ -1508,6 +1508,12 @@ components:
           type: array
           items:
             $ref: '#/components/schemas/TagGroup'
+        time:
+          description: >-
+            Temporal attributes of this item. This property is used when the
+            item exists on the catalog only for a limited period of time.
+          allOf:
+            - $ref: '#/components/schemas/Time'
     FulfillmentState:
       description: Describes the state of fulfillment
       type: object
@@ -1856,8 +1862,8 @@ components:
           type: array
           items:
             $ref: '#/components/schemas/Credential'
-        convenience_terms:
-          description: Convenience fee of this item
+        commission_terms:
+          description: Commission Terms of this item
           type: array
           items:
             description: >-
@@ -1866,7 +1872,7 @@ components:
             type: object
             additionalProperties: false
             properties:
-              convenience_eligible:
+              convenience_allowed:
                 description: Indicates if convenience fee is eligible
                 type: boolean
               discount_allowed:
@@ -2342,6 +2348,8 @@ components:
           $ref: '#/components/schemas/DecimalValue'
         maximum_value:
           $ref: '#/components/schemas/DecimalValue'
+        net_value:
+          $ref: '#/components/schemas/DecimalValue'
     Provider:
       description: Describes the catalog of a business.
       type: object
@@ -2405,19 +2413,6 @@ components:
           type: array
           items:
             $ref: '#/components/schemas/CancellationTerm'
-        supplier:
-          description: Describes the ONDC supplier Id.
-          type: object
-          additionalProperties: false
-          properties:
-            id:
-              type: string
-              description: Id of the supplier
-            ownership_type:
-              type: string
-              enum:
-                - GOVERNMENT
-                - PRIVATE
         creds:
           type: array
           items:
@@ -2995,6 +2990,32 @@ x-enum:
                 - code: COMPLETED
                   description: Describes the fulfillment state
                   reference: <PR/Issue/Discussion Links md format text
+                - code: NO_SHOW
+                  description: Describes the fulfillment state
+                  reference: <PR/Issue/Discussion Links md format text
+                - code: CHECKED_IN
+                  description: Describes the fulfillment state
+                  reference: <PR/Issue/Discussion Links md format text
+                - code: CHECKED_OUT
+                  description: Describes the fulfillment state
+                  reference: <PR/Issue/Discussion Links md format text
+                - code: START
+                  description: Describes the fulfillment state
+                  reference: <PR/Issue/Discussion Links md format text
+                - code: END
+                  description: Describes the fulfillment state
+                  reference: <PR/Issue/Discussion Links md format text
+          time:
+            label:
+              - code: ACTIVE
+                description: Describes the time label
+                reference: <PR/Issue/Discussion Links md format text>
+              - code: INACTIVE
+                description: Describes the time label
+                reference: <PR/Issue/Discussion Links md format text>
+              - code: DISABLED
+                description: Describes the time label
+                reference: <PR/Issue/Discussion Links md format text>
           vehicle:
             category:
               - code: SITE
@@ -3150,13 +3171,25 @@ x-enum:
       catalog:
         providers:
           categories: *ref_2
-          supplier:
-            ownership_type:
-              - code: GOVERNMENT
-                description: Describes the supplier as a government owned entity
+          creds:
+            type:
+              - code: OWNERSHIP
+                description: Describes the credential as proof of ownership of the provider
                 reference: <PR/Issue/Discussion Links md format text>
-              - code: PRIVATE
-                description: Describes the supplier as a privately owned entity
+              - code: MINISTRY_OF_TOURISM_CERTIFIED_TOUR_GUIDE
+                description: >-
+                  Describes the credential as a Ministry of Tourism certified
+                  tour guide
+                reference: <PR/Issue/Discussion Links md format text>
+            status:
+              - code: IN_PROGRESS
+                description: Describes the credential verification as in progress
+                reference: <PR/Issue/Discussion Links md format text>
+              - code: VERIFIED
+                description: Describes the credential as verified
+                reference: <PR/Issue/Discussion Links md format text>
+              - code: EXPIRED
+                description: Describes the credential as expired
                 reference: <PR/Issue/Discussion Links md format text>
           items: &ref_5
             descriptor:
@@ -3244,6 +3277,15 @@ x-enum:
           - code: CANCELLED
             description: Describes the status of the order.
             reference: <PR/Issue/Discussion Links md format text
+          - code: SOFT_UPDATE
+            description: Describes the status of the order.
+            reference: <PR/Issue/Discussion Links md format text
+          - code: CONFIRM_UPDATE
+            description: Describes the status of the order.
+            reference: <PR/Issue/Discussion Links md format text
+          - code: UPDATED
+            description: Describes the status of the order.
+            reference: <PR/Issue/Discussion Links md format text
         quote: &ref_8
           breakup:
             title:
@@ -3267,6 +3309,9 @@ x-enum:
                 reference: <PR/Issue/Discussion Links md format text
               - code: BAP_CONVENIENCE_FEE
                 description: Describes the convenience fee charges for an item.
+                reference: <PR/Issue/Discussion Links md format text
+              - code: REPLACEMENT_CHARGES
+                description: Describes the rescheding charges.
                 reference: <PR/Issue/Discussion Links md format text
   on_select:
     context:
@@ -3673,7 +3718,7 @@ x-flows:
               bap_id: api.example-bap.com
               transaction_id: cf7bb367-c820-4bc9-9be8-f548e0bbf222
               message_id: 5fd86e70-3465-4759-ac6c-910ab16e2db9
-              version: 2.0.0
+              version: 2.1.0
               action: search
               bap_uri: https://api.example-bap.com/beckn/
               ttl: PT30S
@@ -3756,7 +3801,7 @@ x-flows:
               bap_id: api.example-bap.com
               transaction_id: cf7bb367-c820-4bc9-9be8-f548e0bbf222
               message_id: 5fd86e70-3465-4759-ac6c-910ab16e2db9
-              version: 2.0.0
+              version: 2.1.0
               action: on_search
               bap_uri: https://api.example-bap.com/beckn/
               ttl: PT30S
@@ -3853,17 +3898,21 @@ x-flows:
       - summary: Return a catalog of all unreserved-entry-pass services
         api: on_search
         details:
-          - description: Provider platform sends the catalog of all the services
+          - description: >-
+              In unsolicited `on_search` responses, a single provider cannot be
+              split across two responses. Provider details must be included in a
+              single response, while multiple providers can be distributed
+              across responses.
             mermaid: |-
               sequenceDiagram
                 participant Buyer Platform (BAP)
                 participant Seller Platform (BPP)
-                rect rgb(191, 223, 255)
                 Buyer Platform (BAP)->>Seller Platform (BPP): search
                 Seller Platform (BPP)-->>Buyer Platform (BAP):ACK
-                end
+                rect rgb(191, 223, 255)
                 Seller Platform (BPP)->>Buyer Platform (BAP):on_search
                 Buyer Platform (BAP)-->>Seller Platform (BPP): ACK 
+                end
         reference: if any
         example:
           summary: Return a catalog for unreserved entry pass
@@ -3879,7 +3928,7 @@ x-flows:
               bap_id: api.example-bap.com
               transaction_id: cf7bb367-c820-4bc9-9be8-f548e0bbf222
               message_id: 0e035130-d548-46c3-a4af-28a65f2d5192
-              version: 2.0.0
+              version: 2.1.0
               action: on_search
               bap_uri: https://api.example-bap.com/beckn/
               ttl: PT30S
@@ -3909,13 +3958,12 @@ x-flows:
                     categories:
                       - descriptor:
                           name: Standard
-                        parent_category_id: C1
                         id: C2
                       - descriptor:
                           name: Premium
-                        parent_category_id: C1
                         id: C3
                     time:
+                      label: ACTIVE
                       range:
                         start: '2024-06-14T05:30:00.000Z'
                         end: '2024-06-14T23:30:00.000Z'
@@ -4017,7 +4065,7 @@ x-flows:
                           {{The ID will be a randomly generated UUID for
                           self-declared ownership or a registry-assigned
                           Credential ID for verified credentials.}}
-                      - type: Ministry Of Tourism
+                      - type: MINISTRY_OF_TOURISM_CERTIFIED_TOUR_GUIDE
                         issue_date: '2026-03-20T05:28:04.300Z'
                         expiry_date: '2026-10-20T05:28:04.300Z'
                         status: VERIFIED
@@ -4109,6 +4157,7 @@ x-flows:
                         price:
                           currency: INR
                           value: '350'
+                          net_value: '350'
                         quantity:
                           maximum:
                             count: 6
@@ -4195,6 +4244,7 @@ x-flows:
                         price:
                           currency: INR
                           value: '150'
+                          net_value: '150'
                         quantity:
                           maximum:
                             count: 4
@@ -4361,6 +4411,7 @@ x-flows:
                         price:
                           currency: INR
                           value: '400'
+                          net_value: '400'
                         quantity:
                           maximum:
                             count: 6
@@ -4453,6 +4504,7 @@ x-flows:
                         price:
                           currency: INR
                           value: '250'
+                          net_value: '250'
                         quantity:
                           maximum:
                             count: 4
@@ -4535,6 +4587,7 @@ x-flows:
                         price:
                           currency: INR
                           value: '100'
+                          net_value: '100'
                         quantity:
                           maximum:
                             count: 3
@@ -4574,7 +4627,6 @@ x-flows:
                           - L1
                         category_ids:
                           - C2
-                        net_rate_allowed: true
                         time:
                           label: VALIDITY
                           duration: P2D
@@ -4643,12 +4695,12 @@ x-flows:
                         parent_item_id: I0_2
                         location_ids:
                           - L1
-                        net_rate_allowed: true
                         category_ids:
                           - C2
                         price:
                           currency: INR
                           value: '350'
+                          net_value: '350'
                         quantity:
                           maximum:
                             count: 6
@@ -4663,8 +4715,8 @@ x-flows:
                             measure:
                               value: '8'
                               unit: INR
-                        convenience_terms:
-                          - convenience_eligible: true
+                        commission_terms:
+                          - convenience_allowed: true
                             discount_allowed: true
                         time:
                           label: VALIDITY
@@ -4735,10 +4787,10 @@ x-flows:
                           - L1
                         category_ids:
                           - C2
-                        net_rate_allowed: true
                         price:
                           currency: INR
                           value: '150'
+                          net_value: '150'
                         quantity:
                           maximum:
                             count: 4
@@ -4753,8 +4805,8 @@ x-flows:
                             measure:
                               value: '8'
                               unit: INR
-                        convenience_terms:
-                          - convenience_eligible: true
+                        commission_terms:
+                          - convenience_allowed: true
                             discount_allowed: true
                         time:
                           label: VALIDITY
@@ -4813,6 +4865,8 @@ x-flows:
                     fulfillments:
                       - id: F1
                         type: VISIT
+                        time:
+                          label: ACTIVE
                         rating: 4 | 900
                         stops:
                           - type: START
@@ -4823,6 +4877,7 @@ x-flows:
                                   https://api.unreserved-entry-pass.com/sites/additional-info
                                 content_type: text/plain
                             time:
+                              label: PLANNED
                               timestamp: '2024-06-28T05:00:16.000Z'
                               duration: PT2H
                           - type: CHECKPOINT
@@ -4834,6 +4889,8 @@ x-flows:
                                   https://api.unreserved-entry-pass.com/sites/additional-info
                                 content_type: text/plain
                             time:
+                              label: PLANNED
+                              timestamp: '2024-06-28T05:00:16.000Z'
                               duration: PT2H
                           - type: CHECKPOINT
                             id: '3'
@@ -4844,6 +4901,8 @@ x-flows:
                                   https://api.unreserved-entry-pass.com/sites/additional-info
                                 content_type: text/plain
                             time:
+                              label: PLANNED
+                              timestamp: '2024-06-28T05:00:16.000Z'
                               duration: PT2H
                           - type: END
                             id: '4'
@@ -4854,6 +4913,8 @@ x-flows:
                                   https://api.unreserved-entry-pass.com/sites/additional-info
                                 content_type: text/plain
                             time:
+                              label: PLANNED
+                              timestamp: '2024-06-28T05:00:16.000Z'
                               duration: PT2H
                         agent:
                           organization:
@@ -4864,6 +4925,8 @@ x-flows:
                           category: SITE
                       - id: F2
                         type: VISIT
+                        time:
+                          label: ACTIVE
                         rating: 5 | 900
                         stops:
                           - type: START
@@ -4874,6 +4937,8 @@ x-flows:
                                   https://api.unreserved-entry-pass.com/sites/additional-info
                                 content_type: text/plain
                             time:
+                              label: PLANNED
+                              timestamp: '2024-06-28T05:00:16.000Z'
                               range:
                                 start: '2024-06-14T05:30:00.000Z'
                                 end: '2024-06-14T05:45:00.000Z'
@@ -4956,7 +5021,11 @@ x-flows:
       - summary: Return a catalog of all unreserved-entry-pass services
         api: on_search
         details:
-          - description: Provider platform sends the catalog of all the services
+          - description: >-
+              In unsolicited `on_search` responses, a single provider cannot be
+              split across two responses. Provider details must be included in a
+              single response, while multiple providers can be distributed
+              across responses.
             mermaid: |-
               sequenceDiagram
                 participant Buyer Platform (BAP)
@@ -4965,8 +5034,8 @@ x-flows:
                 Seller Platform (BPP)-->>Buyer Platform (BAP):ACK
                 rect rgb(191, 223, 255)
                 Seller Platform (BPP)->>Buyer Platform (BAP):on_search
-                Buyer Platform (BAP)-->>Seller Platform (BPP): ACK
-                end 
+                Buyer Platform (BAP)-->>Seller Platform (BPP): ACK 
+                end
         reference: if any
         example:
           summary: Return a catalog for unreserved entry pass
@@ -4982,7 +5051,7 @@ x-flows:
               bap_id: api.example-bap.com
               transaction_id: cf7bb367-c820-4bc9-9be8-f548e0bbf222
               message_id: 0e035130-d548-46c3-a4af-28a65f2d5192
-              version: 2.0.0
+              version: 2.1.0
               action: on_search
               bap_uri: https://api.example-bap.com/beckn/
               ttl: PT30S
@@ -5012,13 +5081,12 @@ x-flows:
                     categories:
                       - descriptor:
                           name: Standard
-                        parent_category_id: C1
                         id: C2
                       - descriptor:
                           name: Premium
-                        parent_category_id: C1
                         id: C3
                     time:
+                      label: ACTIVE
                       range:
                         start: '2024-06-14T05:30:00.000Z'
                         end: '2024-06-14T23:30:00.000Z'
@@ -5120,7 +5188,7 @@ x-flows:
                           {{The ID will be a randomly generated UUID for
                           self-declared ownership or a registry-assigned
                           Credential ID for verified credentials.}}
-                      - type: Ministry Of Tourism
+                      - type: MINISTRY_OF_TOURISM_CERTIFIED_TOUR_GUIDE
                         issue_date: '2026-03-20T05:28:04.300Z'
                         expiry_date: '2026-10-20T05:28:04.300Z'
                         status: VERIFIED
@@ -5212,6 +5280,7 @@ x-flows:
                         price:
                           currency: INR
                           value: '350'
+                          net_value: '350'
                         quantity:
                           maximum:
                             count: 6
@@ -5298,6 +5367,7 @@ x-flows:
                         price:
                           currency: INR
                           value: '150'
+                          net_value: '150'
                         quantity:
                           maximum:
                             count: 4
@@ -5464,6 +5534,7 @@ x-flows:
                         price:
                           currency: INR
                           value: '400'
+                          net_value: '400'
                         quantity:
                           maximum:
                             count: 6
@@ -5556,6 +5627,7 @@ x-flows:
                         price:
                           currency: INR
                           value: '250'
+                          net_value: '250'
                         quantity:
                           maximum:
                             count: 4
@@ -5638,6 +5710,7 @@ x-flows:
                         price:
                           currency: INR
                           value: '100'
+                          net_value: '100'
                         quantity:
                           maximum:
                             count: 3
@@ -5677,7 +5750,6 @@ x-flows:
                           - L1
                         category_ids:
                           - C2
-                        net_rate_allowed: true
                         time:
                           label: VALIDITY
                           duration: P2D
@@ -5746,12 +5818,12 @@ x-flows:
                         parent_item_id: I0_2
                         location_ids:
                           - L1
-                        net_rate_allowed: true
                         category_ids:
                           - C2
                         price:
                           currency: INR
                           value: '350'
+                          net_value: '350'
                         quantity:
                           maximum:
                             count: 6
@@ -5766,8 +5838,8 @@ x-flows:
                             measure:
                               value: '8'
                               unit: INR
-                        convenience_terms:
-                          - convenience_eligible: true
+                        commission_terms:
+                          - convenience_allowed: true
                             discount_allowed: true
                         time:
                           label: VALIDITY
@@ -5838,10 +5910,10 @@ x-flows:
                           - L1
                         category_ids:
                           - C2
-                        net_rate_allowed: true
                         price:
                           currency: INR
                           value: '150'
+                          net_value: '150'
                         quantity:
                           maximum:
                             count: 4
@@ -5856,8 +5928,8 @@ x-flows:
                             measure:
                               value: '8'
                               unit: INR
-                        convenience_terms:
-                          - convenience_eligible: true
+                        commission_terms:
+                          - convenience_allowed: true
                             discount_allowed: true
                         time:
                           label: VALIDITY
@@ -5916,6 +5988,8 @@ x-flows:
                     fulfillments:
                       - id: F1
                         type: VISIT
+                        time:
+                          label: ACTIVE
                         rating: 4 | 900
                         stops:
                           - type: START
@@ -5926,6 +6000,7 @@ x-flows:
                                   https://api.unreserved-entry-pass.com/sites/additional-info
                                 content_type: text/plain
                             time:
+                              label: PLANNED
                               timestamp: '2024-06-28T05:00:16.000Z'
                               duration: PT2H
                           - type: CHECKPOINT
@@ -5937,6 +6012,8 @@ x-flows:
                                   https://api.unreserved-entry-pass.com/sites/additional-info
                                 content_type: text/plain
                             time:
+                              label: PLANNED
+                              timestamp: '2024-06-28T05:00:16.000Z'
                               duration: PT2H
                           - type: CHECKPOINT
                             id: '3'
@@ -5947,6 +6024,8 @@ x-flows:
                                   https://api.unreserved-entry-pass.com/sites/additional-info
                                 content_type: text/plain
                             time:
+                              label: PLANNED
+                              timestamp: '2024-06-28T05:00:16.000Z'
                               duration: PT2H
                           - type: END
                             id: '4'
@@ -5957,6 +6036,8 @@ x-flows:
                                   https://api.unreserved-entry-pass.com/sites/additional-info
                                 content_type: text/plain
                             time:
+                              label: PLANNED
+                              timestamp: '2024-06-28T05:00:16.000Z'
                               duration: PT2H
                         agent:
                           organization:
@@ -5967,6 +6048,8 @@ x-flows:
                           category: SITE
                       - id: F2
                         type: VISIT
+                        time:
+                          label: ACTIVE
                         rating: 5 | 900
                         stops:
                           - type: START
@@ -5977,6 +6060,8 @@ x-flows:
                                   https://api.unreserved-entry-pass.com/sites/additional-info
                                 content_type: text/plain
                             time:
+                              label: PLANNED
+                              timestamp: '2024-06-28T05:00:16.000Z'
                               range:
                                 start: '2024-06-14T05:30:00.000Z'
                                 end: '2024-06-14T05:45:00.000Z'
@@ -6111,7 +6196,7 @@ x-flows:
               bap_id: api.example-bap.com
               transaction_id: cf7bb367-c820-4bc9-9be8-f548e0bbf222
               message_id: 22f1d446-8e2d-4b8e-874f-d7a3a26d7b29
-              version: 2.0.0
+              version: 2.1.0
               action: search
               bap_uri: https://api.example-bap.com/beckn/
               ttl: PT30S
@@ -6208,7 +6293,7 @@ x-flows:
               bap_id: api.example-bap.com
               transaction_id: cf7bb367-c820-4bc9-9be8-f548e0bbf222
               message_id: 22f1d446-8e2d-4b8e-874f-d7a3a26d7b29
-              version: 2.0.0
+              version: 2.1.0
               action: search
               bap_uri: https://api.example-bap.com/beckn/
               bpp_id: api.unreserved-entry-pass.com
@@ -6334,7 +6419,7 @@ x-flows:
               bap_id: api.example-bap.com
               transaction_id: cf7bb367-c820-4bc9-9be8-f548e0bbf222
               message_id: 40f94dbc-3c07-40ea-83f0-58568d530f65
-              version: 2.0.0
+              version: 2.1.0
               action: search
               bap_uri: https://api.example-bap.com/beckn/
               ttl: PT30S
@@ -6533,7 +6618,7 @@ x-flows:
               bap_id: api.example-bap.com
               transaction_id: cf7bb367-c820-4bc9-9be8-f548e0bbf222
               message_id: 7b355323-11aa-4be9-9648-9628618b1157
-              version: 2.0.0
+              version: 2.1.0
               action: select
               bap_uri: https://api.example-bap.com/beckn/
               ttl: PT30S
@@ -6623,7 +6708,7 @@ x-flows:
               bap_id: api.example-bap.com
               transaction_id: cf7bb367-c820-4bc9-9be8-f548e0bbf222
               message_id: 7b355323-11aa-4be9-9648-9628618b1157
-              version: 2.0.0
+              version: 2.1.0
               action: on_select
               bap_uri: https://api.example-bap.com/beckn/
               ttl: PT30S
@@ -6925,7 +7010,10 @@ x-flows:
                               person along with a spare battery
                 fulfillments:
                   - id: F1
+                    rating: 4 | 900
                     type: VISIT
+                    time:
+                      label: ACTIVE
                     stops:
                       - type: START
                         id: '1'
@@ -6935,6 +7023,7 @@ x-flows:
                               https://api.unreserved-entry-pass.com/sites/additional-info
                             content_type: text/plain
                         time:
+                          label: PLANNED
                           timestamp: '2024-06-28T05:00:16.000Z'
                       - type: CHECKPOINT
                         id: '2'
@@ -6945,6 +7034,8 @@ x-flows:
                               https://api.unreserved-entry-pass.com/sites/additional-info
                             content_type: text/plain
                         time:
+                          label: PLANNED
+                          timestamp: '2024-06-28T05:00:16.000Z'
                           duration: PT2H
                       - type: CHECKPOINT
                         id: '3'
@@ -6955,6 +7046,8 @@ x-flows:
                               https://api.unreserved-entry-pass.com/sites/additional-info
                             content_type: text/plain
                         time:
+                          label: PLANNED
+                          timestamp: '2024-06-28T05:00:16.000Z'
                           duration: PT2H
                       - type: END
                         id: '4'
@@ -6965,6 +7058,8 @@ x-flows:
                               https://api.unreserved-entry-pass.com/sites/additional-info
                             content_type: text/plain
                         time:
+                          label: PLANNED
+                          timestamp: '2024-06-28T05:00:16.000Z'
                           duration: PT2H
                     agent:
                       organization:
@@ -6975,6 +7070,7 @@ x-flows:
                       category: SITE
                 provider:
                   id: P1
+                  rating: 4.5 | 5000
                   descriptor:
                     name: Unreserved Entry Pass
                     images:
@@ -7001,7 +7097,7 @@ x-flows:
                           - url: >-
                               https://api.unreserved-entry-pass.com/sites/images/location.png
                             size_type: md
-                      rating: '5'
+                      rating: 5 | 890
                       time:
                         - label: OPERATIONAL_HOURS
                           days: 1,2,3,4,5,6,7
@@ -7198,7 +7294,7 @@ x-flows:
               bap_id: api.example-bap.com
               transaction_id: cf7bb367-c820-4bc9-9be8-f548e0bbf222
               message_id: 7b355323-11aa-4be9-9648-9628618b1157
-              version: 2.0.0
+              version: 2.1.0
               action: select
               bap_uri: https://api.example-bap.com/beckn/
               ttl: PT30S
@@ -7300,7 +7396,7 @@ x-flows:
               bap_id: api.example-bap.com
               transaction_id: cf7bb367-c820-4bc9-9be8-f548e0bbf222
               message_id: 7b355323-11aa-4be9-9648-9628618b1157
-              version: 2.0.0
+              version: 2.1.0
               action: on_select
               bap_uri: https://api.example-bap.com/beckn/
               ttl: PT30S
@@ -7576,7 +7672,10 @@ x-flows:
                               person along with a spare battery
                 fulfillments:
                   - id: F1
+                    rating: 4 | 900
                     type: VISIT
+                    time:
+                      label: ACTIVE
                     stops:
                       - type: START
                         id: '1'
@@ -7586,6 +7685,7 @@ x-flows:
                               https://api.unreserved-entry-pass.com/sites/additional-info
                             content_type: text/plain
                         time:
+                          label: PLANNED
                           timestamp: '2024-06-28T05:00:16.000Z'
                       - type: CHECKPOINT
                         id: '2'
@@ -7596,6 +7696,8 @@ x-flows:
                               https://api.unreserved-entry-pass.com/sites/additional-info
                             content_type: text/plain
                         time:
+                          label: PLANNED
+                          timestamp: '2024-06-28T05:00:16.000Z'
                           duration: PT2H
                       - type: CHECKPOINT
                         id: '3'
@@ -7606,6 +7708,8 @@ x-flows:
                               https://api.unreserved-entry-pass.com/sites/additional-info
                             content_type: text/plain
                         time:
+                          label: PLANNED
+                          timestamp: '2024-06-28T05:00:16.000Z'
                           duration: PT2H
                       - type: END
                         id: '4'
@@ -7616,6 +7720,8 @@ x-flows:
                               https://api.unreserved-entry-pass.com/sites/additional-info
                             content_type: text/plain
                         time:
+                          label: PLANNED
+                          timestamp: '2024-06-28T05:00:16.000Z'
                           duration: PT2H
                     agent:
                       organization:
@@ -7626,6 +7732,7 @@ x-flows:
                       category: SITE
                 provider:
                   id: P1
+                  rating: 4.5 | 5000
                   descriptor:
                     name: Unreserved Entry Pass
                     images:
@@ -7652,7 +7759,7 @@ x-flows:
                           - url: >-
                               https://api.unreserved-entry-pass.com/sites/images/location.png
                             size_type: md
-                      rating: '5'
+                      rating: 5 | 890
                       time:
                         - label: OPERATIONAL_HOURS
                           days: 1,2,3,4,5,6,7
@@ -7771,7 +7878,7 @@ x-flows:
               bap_id: api.example-bap.com
               transaction_id: cf7bb367-c820-4bc9-9be8-f548e0bbf222
               message_id: 764b4322-8f7c-402c-b907-80484e9ad40c
-              version: 2.0.0
+              version: 2.1.0
               action: init
               bap_uri: https://api.example-bap.com/beckn/
               ttl: PT30S
@@ -7884,7 +7991,7 @@ x-flows:
               bap_id: api.example-bap.com
               transaction_id: cf7bb367-c820-4bc9-9be8-f548e0bbf222
               message_id: 036eedaf-7af0-42b5-8764-5b00b5b55a5d
-              version: 2.0.0
+              version: 2.1.0
               action: on_init
               bap_uri: https://api.example-bap.com/beckn/
               ttl: PT30S
@@ -8130,7 +8237,10 @@ x-flows:
                               person along with a spare battery
                 fulfillments:
                   - id: F1
+                    rating: 4 | 900
                     type: VISIT
+                    time:
+                      label: ACTIVE
                     stops:
                       - type: START
                         id: '1'
@@ -8140,6 +8250,7 @@ x-flows:
                               https://api.unreserved-entry-pass.com/sites/additional-info
                             content_type: text/plain
                         time:
+                          label: PLANNED
                           timestamp: '2024-06-28T05:00:16.000Z'
                       - type: CHECKPOINT
                         id: '2'
@@ -8150,6 +8261,8 @@ x-flows:
                               https://api.unreserved-entry-pass.com/sites/additional-info
                             content_type: text/plain
                         time:
+                          label: PLANNED
+                          timestamp: '2024-06-28T05:00:16.000Z'
                           duration: PT2H
                       - type: CHECKPOINT
                         id: '3'
@@ -8160,6 +8273,8 @@ x-flows:
                               https://api.unreserved-entry-pass.com/sites/additional-info
                             content_type: text/plain
                         time:
+                          label: PLANNED
+                          timestamp: '2024-06-28T05:00:16.000Z'
                           duration: PT2H
                       - type: END
                         id: '4'
@@ -8170,6 +8285,8 @@ x-flows:
                               https://api.unreserved-entry-pass.com/sites/additional-info
                             content_type: text/plain
                         time:
+                          label: PLANNED
+                          timestamp: '2024-06-28T05:00:16.000Z'
                           duration: PT2H
                     agent:
                       organization:
@@ -8180,6 +8297,7 @@ x-flows:
                       category: SITE
                 provider:
                   id: P1
+                  rating: 4.5 | 5000
                   descriptor:
                     name: Unreserved Entry Pass
                     images:
@@ -8206,7 +8324,7 @@ x-flows:
                           - url: >-
                               https://api.unreserved-entry-pass.com/sites/images/location.png
                             size_type: md
-                      rating: '5'
+                      rating: 5 | 890
                       time:
                         - label: OPERATIONAL_HOURS
                           days: 1,2,3,4,5,6,7
@@ -8391,7 +8509,7 @@ x-flows:
               bap_id: api.example-bap.com
               transaction_id: cf7bb367-c820-4bc9-9be8-f548e0bbf222
               message_id: 6d287e01-59bc-4c6d-b0ab-e07649eae6b2
-              version: 2.0.0
+              version: 2.1.0
               action: confirm
               bap_uri: https://api.example-bap.com/beckn/
               ttl: PT30S
@@ -8543,7 +8661,7 @@ x-flows:
               bap_id: api.example-bap.com
               transaction_id: cf7bb367-c820-4bc9-9be8-f548e0bbf222
               message_id: 6d287e01-59bc-4c6d-b0ab-e07649eae6b2
-              version: 2.0.0
+              version: 2.1.0
               action: on_confirm
               bap_uri: https://api.example-bap.com/beckn/
               ttl: PT30S
@@ -8791,7 +8909,10 @@ x-flows:
                               person along with a spare battery
                 fulfillments:
                   - id: F1
+                    rating: 4 | 900
                     type: VISIT
+                    time:
+                      label: ACTIVE
                     state:
                       descriptor:
                         code: CONFIRMED
@@ -8804,6 +8925,7 @@ x-flows:
                               https://api.unreserved-entry-pass.com/sites/additional-info
                             content_type: text/plain
                         time:
+                          label: PLANNED
                           timestamp: '2024-06-28T05:00:16.000Z'
                         authorization:
                           type: QR
@@ -8820,6 +8942,8 @@ x-flows:
                               https://api.unreserved-entry-pass.com/sites/additional-info
                             content_type: text/plain
                         time:
+                          label: PLANNED
+                          timestamp: '2024-06-28T05:00:16.000Z'
                           duration: PT2H
                       - type: CHECKPOINT
                         id: '3'
@@ -8830,6 +8954,8 @@ x-flows:
                               https://api.unreserved-entry-pass.com/sites/additional-info
                             content_type: text/plain
                         time:
+                          label: PLANNED
+                          timestamp: '2024-06-28T05:00:16.000Z'
                           duration: PT2H
                       - type: END
                         id: '4'
@@ -8840,6 +8966,8 @@ x-flows:
                               https://api.unreserved-entry-pass.com/sites/additional-info
                             content_type: text/plain
                         time:
+                          label: PLANNED
+                          timestamp: '2024-06-28T05:00:16.000Z'
                           duration: PT2H
                     agent:
                       organization:
@@ -8850,6 +8978,7 @@ x-flows:
                       category: SITE
                 provider:
                   id: P1
+                  rating: 4.5 | 5000
                   descriptor:
                     name: Unreserved Entry Pass
                     images:
@@ -8876,7 +9005,7 @@ x-flows:
                           - url: >-
                               https://api.unreserved-entry-pass.com/sites/images/location.png
                             size_type: md
-                      rating: '5'
+                      rating: 5 | 890
                       time:
                         - label: OPERATIONAL_HOURS
                           days: 1,2,3,4,5,6,7
@@ -9068,7 +9197,7 @@ x-flows:
               bap_id: api.example-bap.com
               transaction_id: cf7bb367-c820-4bc9-9be8-f548e0bbf222
               message_id: 213a32eb-b7a4-4877-9f53-bad6a629b167
-              version: 2.0.0
+              version: 2.1.0
               action: status
               bap_uri: https://api.example-bap.com/beckn/
               ttl: PT30S
@@ -9108,7 +9237,7 @@ x-flows:
               bap_id: api.example-bap.com
               transaction_id: cf7bb367-c820-4bc9-9be8-f548e0bbf222
               message_id: 6d287e01-59bc-4c6d-b0ab-e07649eae6b2
-              version: 2.0.0
+              version: 2.1.0
               action: on_status
               bap_uri: https://api.example-bap.com/beckn/
               ttl: PT30S
@@ -9360,7 +9489,10 @@ x-flows:
                   phone: +91-9897867564
                 fulfillments:
                   - id: F1
+                    rating: 4 | 900
                     type: VISIT
+                    time:
+                      label: ACTIVE
                     state:
                       descriptor:
                         code: COMPLETED
@@ -9373,6 +9505,7 @@ x-flows:
                               https://api.unreserved-entry-pass.com/sites/additional-info
                             content_type: text/plain
                         time:
+                          label: PLANNED
                           timestamp: '2024-06-28T05:00:16.000Z'
                         authorization:
                           type: QR
@@ -9389,6 +9522,7 @@ x-flows:
                       category: SITE
                 provider:
                   id: P1
+                  rating: 4.5 | 5000
                   descriptor:
                     name: Unreserved Entry Pass
                     images:
@@ -9415,7 +9549,7 @@ x-flows:
                           - url: >-
                               https://api.unreserved-entry-pass.com/sites/images/location.png
                             size_type: md
-                      rating: '5'
+                      rating: 5 | 890
                       time:
                         - label: OPERATIONAL_HOURS
                           days: 1,2,3,4,5,6,7
@@ -9662,7 +9796,7 @@ x-flows:
               bap_id: api.example-bap.com
               transaction_id: cf7bb367-c820-4bc9-9be8-f548e0bbf222
               message_id: cdc48822-a1a0-441c-814b-b00a58e22d95
-              version: 2.0.0
+              version: 2.1.0
               action: select
               bap_uri: https://api.example-bap.com/beckn/
               ttl: PT30S
@@ -9738,7 +9872,7 @@ x-flows:
               bap_id: api.example-bap.com
               transaction_id: cf7bb367-c820-4bc9-9be8-f548e0bbf222
               message_id: 7b355323-11aa-4be9-9648-9628618b1157
-              version: 2.0.0
+              version: 2.1.0
               action: on_select
               bap_uri: https://api.example-bap.com/beckn/
               ttl: PT30S
@@ -9748,6 +9882,7 @@ x-flows:
               order:
                 items:
                   - id: I0_1
+                    rating: 4.5 | 5000
                     descriptor:
                       name: Parent Item for Culture & Heritage
                       code: ABSTRACT
@@ -9793,6 +9928,7 @@ x-flows:
                               participate in the trek. Also, carry 2 torches per
                               person along with a spare battery
                   - id: I3
+                    rating: 4.5 | 5000
                     descriptor:
                       name: Adult-Ticket Culture & Heritage Item
                       code: ENTRY_PASS
@@ -9865,6 +10001,7 @@ x-flows:
                               participate in the trek. Also, carry 2 torches per
                               person along with a spare battery
                   - id: I4
+                    rating: 4.5 | 5000
                     descriptor:
                       name: Child-Ticket Culture & Heritage Item
                       code: ENTRY_PASS
@@ -9973,7 +10110,10 @@ x-flows:
                               person along with a spare battery
                 fulfillments:
                   - id: F1
+                    rating: 4 | 900
                     type: VISIT
+                    time:
+                      label: ACTIVE
                     stops:
                       - type: START
                         id: '1'
@@ -9983,6 +10123,7 @@ x-flows:
                               https://api.unreserved-entry-pass.com/sites/additional-info
                             content_type: text/plain
                         time:
+                          label: PLANNED
                           timestamp: '2024-06-28T05:00:16.000Z'
                       - type: CHECKPOINT
                         id: '2'
@@ -9993,6 +10134,8 @@ x-flows:
                               https://api.unreserved-entry-pass.com/sites/additional-info
                             content_type: text/plain
                         time:
+                          label: PLANNED
+                          timestamp: '2024-06-28T05:00:16.000Z'
                           duration: PT2H
                       - type: CHECKPOINT
                         id: '3'
@@ -10003,6 +10146,8 @@ x-flows:
                               https://api.unreserved-entry-pass.com/sites/additional-info
                             content_type: text/plain
                         time:
+                          label: PLANNED
+                          timestamp: '2024-06-28T05:00:16.000Z'
                           duration: PT2H
                       - type: END
                         id: '4'
@@ -10013,6 +10158,8 @@ x-flows:
                               https://api.unreserved-entry-pass.com/sites/additional-info
                             content_type: text/plain
                         time:
+                          label: PLANNED
+                          timestamp: '2024-06-28T05:00:16.000Z'
                           duration: PT2H
                     agent:
                       organization:
@@ -10023,6 +10170,7 @@ x-flows:
                       category: SITE
                 provider:
                   id: P1
+                  rating: 4.5 | 5000
                   descriptor:
                     name: Unreserved Entry Pass
                     images:
@@ -10049,7 +10197,7 @@ x-flows:
                           - url: >-
                               https://api.unreserved-entry-pass.com/sites/images/location.png
                             size_type: md
-                      rating: '5'
+                      rating: 5 | 890
                       time:
                         - label: OPERATIONAL_HOURS
                           days: 1,2,3,4,5,6,7
@@ -10169,7 +10317,7 @@ x-flows:
               bap_id: api.example-bap.com
               transaction_id: cf7bb367-c820-4bc9-9be8-f548e0bbf222
               message_id: 764b4322-8f7c-402c-b907-80484e9ad40c
-              version: 2.0.0
+              version: 2.1.0
               action: init
               bap_uri: https://api.example-bap.com/beckn/
               ttl: PT30S
@@ -10272,7 +10420,7 @@ x-flows:
               bap_id: api.example-bap.com
               transaction_id: cf7bb367-c820-4bc9-9be8-f548e0bbf222
               message_id: 7b355323-11aa-4be9-9648-9628618b1157
-              version: 2.0.0
+              version: 2.1.0
               action: on_init
               bap_uri: https://api.example-bap.com/beckn/
               ttl: PT30S
@@ -10282,6 +10430,7 @@ x-flows:
               order:
                 items:
                   - id: I0_1
+                    rating: 4.5 | 5000
                     descriptor:
                       name: Parent Item for Culture & Heritage
                       code: ABSTRACT
@@ -10327,6 +10476,7 @@ x-flows:
                               participate in the trek. Also, carry 2 torches per
                               person along with a spare battery
                   - id: I3
+                    rating: 4.5 | 5000
                     descriptor:
                       name: Adult-Ticket Culture & Heritage Item
                       code: ENTRY_PASS
@@ -10399,6 +10549,7 @@ x-flows:
                               participate in the trek. Also, carry 2 torches per
                               person along with a spare battery
                   - id: I4
+                    rating: 4.5 | 5000
                     descriptor:
                       name: Child-Ticket Culture & Heritage Item
                       code: ENTRY_PASS
@@ -10507,7 +10658,10 @@ x-flows:
                               person along with a spare battery
                 fulfillments:
                   - id: F1
+                    rating: 4 | 900
                     type: VISIT
+                    time:
+                      label: ACTIVE
                     stops:
                       - type: START
                         id: '1'
@@ -10517,6 +10671,7 @@ x-flows:
                               https://api.unreserved-entry-pass.com/sites/additional-info
                             content_type: text/plain
                         time:
+                          label: PLANNED
                           timestamp: '2024-06-28T05:00:16.000Z'
                       - type: CHECKPOINT
                         id: '2'
@@ -10527,6 +10682,8 @@ x-flows:
                               https://api.unreserved-entry-pass.com/sites/additional-info
                             content_type: text/plain
                         time:
+                          label: PLANNED
+                          timestamp: '2024-06-28T05:00:16.000Z'
                           duration: PT2H
                       - type: CHECKPOINT
                         id: '3'
@@ -10537,6 +10694,8 @@ x-flows:
                               https://api.unreserved-entry-pass.com/sites/additional-info
                             content_type: text/plain
                         time:
+                          label: PLANNED
+                          timestamp: '2024-06-28T05:00:16.000Z'
                           duration: PT2H
                       - type: END
                         id: '4'
@@ -10547,6 +10706,8 @@ x-flows:
                               https://api.unreserved-entry-pass.com/sites/additional-info
                             content_type: text/plain
                         time:
+                          label: PLANNED
+                          timestamp: '2024-06-28T05:00:16.000Z'
                           duration: PT2H
                     agent:
                       organization:
@@ -10557,6 +10718,7 @@ x-flows:
                       category: SITE
                 provider:
                   id: P1
+                  rating: 4.5 | 5000
                   descriptor:
                     name: Unreserved Entry Pass
                     images:
@@ -10583,7 +10745,7 @@ x-flows:
                           - url: >-
                               https://api.unreserved-entry-pass.com/sites/images/location.png
                             size_type: md
-                      rating: '5'
+                      rating: 5 | 890
                       time:
                         - label: OPERATIONAL_HOURS
                           days: 1,2,3,4,5,6,7
@@ -10768,7 +10930,7 @@ x-flows:
               bap_id: api.example-bap.com
               transaction_id: cf7bb367-c820-4bc9-9be8-f548e0bbf222
               message_id: 764b4322-8f7c-402c-b907-80484e9ad40c
-              version: 2.0.0
+              version: 2.1.0
               action: confirm
               bap_uri: https://api.example-bap.com/beckn/
               ttl: PT30S
@@ -10910,7 +11072,7 @@ x-flows:
               bap_id: api.example-bap.com
               transaction_id: cf7bb367-c820-4bc9-9be8-f548e0bbf222
               message_id: 7b355323-11aa-4be9-9648-9628618b1157
-              version: 2.0.0
+              version: 2.1.0
               action: on_confirm
               bap_uri: https://api.example-bap.com/beckn/
               ttl: PT30S
@@ -10922,6 +11084,7 @@ x-flows:
                 status: ACTIVE
                 items:
                   - id: I0_1
+                    rating: 4.5 | 5000
                     descriptor:
                       name: Parent Item for Culture & Heritage
                       code: ABSTRACT
@@ -10967,6 +11130,7 @@ x-flows:
                               participate in the trek. Also, carry 2 torches per
                               person along with a spare battery
                   - id: I3
+                    rating: 4.5 | 5000
                     descriptor:
                       name: Adult-Ticket Culture & Heritage Item
                       code: ENTRY_PASS
@@ -11039,6 +11203,7 @@ x-flows:
                               participate in the trek. Also, carry 2 torches per
                               person along with a spare battery
                   - id: I4
+                    rating: 4.5 | 5000
                     descriptor:
                       name: Child-Ticket Culture & Heritage Item
                       code: ENTRY_PASS
@@ -11147,7 +11312,10 @@ x-flows:
                               person along with a spare battery
                 fulfillments:
                   - id: F1
+                    rating: 4 | 900
                     type: VISIT
+                    time:
+                      label: ACTIVE
                     state:
                       descriptor:
                         code: CONFIRMED
@@ -11160,6 +11328,7 @@ x-flows:
                               https://api.unreserved-entry-pass.com/sites/additional-info
                             content_type: text/plain
                         time:
+                          label: PLANNED
                           timestamp: '2024-06-28T05:00:16.000Z'
                         authorization:
                           type: QR
@@ -11176,6 +11345,8 @@ x-flows:
                               https://api.unreserved-entry-pass.com/sites/additional-info
                             content_type: text/plain
                         time:
+                          label: PLANNED
+                          timestamp: '2024-06-28T05:00:16.000Z'
                           duration: PT2H
                       - type: CHECKPOINT
                         id: '3'
@@ -11186,6 +11357,8 @@ x-flows:
                               https://api.unreserved-entry-pass.com/sites/additional-info
                             content_type: text/plain
                         time:
+                          label: PLANNED
+                          timestamp: '2024-06-28T05:00:16.000Z'
                           duration: PT2H
                       - type: END
                         id: '4'
@@ -11196,6 +11369,8 @@ x-flows:
                               https://api.unreserved-entry-pass.com/sites/additional-info
                             content_type: text/plain
                         time:
+                          label: PLANNED
+                          timestamp: '2024-06-28T05:00:16.000Z'
                           duration: PT2H
                     agent:
                       organization:
@@ -11206,6 +11381,7 @@ x-flows:
                       category: SITE
                 provider:
                   id: P1
+                  rating: 4.5 | 5000
                   descriptor:
                     name: Unreserved Entry Pass
                     images:
@@ -11232,7 +11408,7 @@ x-flows:
                           - url: >-
                               https://api.unreserved-entry-pass.com/sites/images/location.png
                             size_type: md
-                      rating: '5'
+                      rating: 5 | 890
                       time:
                         - label: OPERATIONAL_HOURS
                           days: 1,2,3,4,5,6,7
@@ -11445,7 +11621,7 @@ x-flows:
               bap_id: api.example-bap.com
               transaction_id: cf7bb367-c820-4bc9-9be8-f548e0bbf222
               message_id: 7b355323-11aa-4be9-9648-9628618b1157
-              version: 2.0.0
+              version: 2.1.0
               action: on_status
               bap_uri: https://api.example-bap.com/beckn/
               ttl: PT30S
@@ -11457,6 +11633,7 @@ x-flows:
                 status: COMPLETED
                 items:
                   - id: I0_1
+                    rating: 4.5 | 5000
                     descriptor:
                       name: Parent Item for Culture & Heritage
                       code: ABSTRACT
@@ -11502,6 +11679,7 @@ x-flows:
                               participate in the trek. Also, carry 2 torches per
                               person along with a spare battery
                   - id: I3
+                    rating: 4.5 | 5000
                     descriptor:
                       name: Adult-Ticket Culture & Heritage Item
                       code: ENTRY_PASS
@@ -11574,6 +11752,7 @@ x-flows:
                               participate in the trek. Also, carry 2 torches per
                               person along with a spare battery
                   - id: I4
+                    rating: 4.5 | 5000
                     descriptor:
                       name: Child-Ticket Culture & Heritage Item
                       code: ENTRY_PASS
@@ -11682,7 +11861,10 @@ x-flows:
                               person along with a spare battery
                 fulfillments:
                   - id: F1
+                    rating: 4 | 900
                     type: VISIT
+                    time:
+                      label: ACTIVE
                     state:
                       descriptor:
                         code: COMPLETED
@@ -11695,6 +11877,7 @@ x-flows:
                               https://api.unreserved-entry-pass.com/sites/additional-info
                             content_type: text/plain
                         time:
+                          label: PLANNED
                           timestamp: '2024-06-28T05:00:16.000Z'
                         authorization:
                           type: QR
@@ -11711,6 +11894,8 @@ x-flows:
                               https://api.unreserved-entry-pass.com/sites/additional-info
                             content_type: text/plain
                         time:
+                          label: PLANNED
+                          timestamp: '2024-06-28T05:00:16.000Z'
                           duration: PT2H
                       - type: CHECKPOINT
                         id: '3'
@@ -11721,6 +11906,8 @@ x-flows:
                               https://api.unreserved-entry-pass.com/sites/additional-info
                             content_type: text/plain
                         time:
+                          label: PLANNED
+                          timestamp: '2024-06-28T05:00:16.000Z'
                           duration: PT2H
                       - type: END
                         id: '4'
@@ -11731,6 +11918,8 @@ x-flows:
                               https://api.unreserved-entry-pass.com/sites/additional-info
                             content_type: text/plain
                         time:
+                          label: PLANNED
+                          timestamp: '2024-06-28T05:00:16.000Z'
                           duration: PT2H
                     agent:
                       organization:
@@ -11741,6 +11930,7 @@ x-flows:
                       category: SITE
                 provider:
                   id: P1
+                  rating: 4.5 | 5000
                   descriptor:
                     name: Unreserved Entry Pass
                     images:
@@ -11767,7 +11957,7 @@ x-flows:
                           - url: >-
                               https://api.unreserved-entry-pass.com/sites/images/location.png
                             size_type: md
-                      rating: '5'
+                      rating: 5 | 890
                       time:
                         - label: OPERATIONAL_HOURS
                           days: 1,2,3,4,5,6,7
@@ -12046,7 +12236,7 @@ x-flows:
               bap_id: api.example-bap.com
               transaction_id: cf7bb367-c820-4bc9-9be8-f548e0bbf222
               message_id: 7b355323-11aa-4be9-9648-9628618b1157
-              version: 2.0.0
+              version: 2.1.0
               action: on_select
               bap_uri: https://api.example-bap.com/beckn/
               ttl: PT30S
@@ -12330,7 +12520,10 @@ x-flows:
                   required: true
                 fulfillments:
                   - id: F1
+                    rating: 4 | 900
                     type: VISIT
+                    time:
+                      label: ACTIVE
                     stops:
                       - type: START
                         id: '1'
@@ -12340,6 +12533,7 @@ x-flows:
                               https://api.unreserved-entry-pass.com/sites/additional-info
                             content_type: text/plain
                         time:
+                          label: PLANNED
                           timestamp: '2024-06-28T05:00:16.000Z'
                       - type: CHECKPOINT
                         id: '2'
@@ -12350,6 +12544,8 @@ x-flows:
                               https://api.unreserved-entry-pass.com/sites/additional-info
                             content_type: text/plain
                         time:
+                          label: PLANNED
+                          timestamp: '2024-06-28T05:00:16.000Z'
                           duration: PT2H
                       - type: CHECKPOINT
                         id: '3'
@@ -12360,6 +12556,8 @@ x-flows:
                               https://api.unreserved-entry-pass.com/sites/additional-info
                             content_type: text/plain
                         time:
+                          label: PLANNED
+                          timestamp: '2024-06-28T05:00:16.000Z'
                           duration: PT2H
                       - type: END
                         id: '4'
@@ -12370,6 +12568,8 @@ x-flows:
                               https://api.unreserved-entry-pass.com/sites/additional-info
                             content_type: text/plain
                         time:
+                          label: PLANNED
+                          timestamp: '2024-06-28T05:00:16.000Z'
                           duration: PT2H
                     agent:
                       organization:
@@ -12380,6 +12580,7 @@ x-flows:
                       category: SITE
                 provider:
                   id: P1
+                  rating: 4.5 | 5000
                   descriptor:
                     name: Unreserved Entry Pass
                     images:
@@ -12406,7 +12607,7 @@ x-flows:
                           - url: >-
                               https://api.unreserved-entry-pass.com/sites/images/location.png
                             size_type: md
-                      rating: '5'
+                      rating: 5 | 890
                       time:
                         - label: OPERATIONAL_HOURS
                           days: 1,2,3,4,5,6,7
@@ -12603,7 +12804,7 @@ x-flows:
               bap_id: api.example-bap.com
               transaction_id: cf7bb367-c820-4bc9-9be8-f548e0bbf222
               message_id: 7b355323-11aa-4be9-9648-9628618b1157
-              version: 2.0.0
+              version: 2.1.0
               action: select
               bap_uri: https://api.example-bap.com/beckn/
               ttl: PT30S
@@ -12699,7 +12900,7 @@ x-flows:
               bap_id: api.example-bap.com
               transaction_id: cf7bb367-c820-4bc9-9be8-f548e0bbf222
               message_id: 7b355323-11aa-4be9-9648-9628618b1157
-              version: 2.0.0
+              version: 2.1.0
               action: on_select
               bap_uri: https://api.example-bap.com/beckn/
               ttl: PT30S
@@ -12970,7 +13171,10 @@ x-flows:
                     status: SUCCESS
                 fulfillments:
                   - id: F1
+                    rating: 4 | 900
                     type: VISIT
+                    time:
+                      label: ACTIVE
                     stops:
                       - type: START
                         id: '1'
@@ -12980,6 +13184,7 @@ x-flows:
                               https://api.unreserved-entry-pass.com/sites/additional-info
                             content_type: text/plain
                         time:
+                          label: PLANNED
                           timestamp: '2024-06-28T05:00:16.000Z'
                       - type: CHECKPOINT
                         id: '2'
@@ -12990,6 +13195,8 @@ x-flows:
                               https://api.unreserved-entry-pass.com/sites/additional-info
                             content_type: text/plain
                         time:
+                          label: PLANNED
+                          timestamp: '2024-06-28T05:00:16.000Z'
                           duration: PT2H
                       - type: CHECKPOINT
                         id: '3'
@@ -13000,6 +13207,8 @@ x-flows:
                               https://api.unreserved-entry-pass.com/sites/additional-info
                             content_type: text/plain
                         time:
+                          label: PLANNED
+                          timestamp: '2024-06-28T05:00:16.000Z'
                           duration: PT2H
                       - type: END
                         id: '4'
@@ -13010,6 +13219,8 @@ x-flows:
                               https://api.unreserved-entry-pass.com/sites/additional-info
                             content_type: text/plain
                         time:
+                          label: PLANNED
+                          timestamp: '2024-06-28T05:00:16.000Z'
                           duration: PT2H
                     agent:
                       organization:
@@ -13020,6 +13231,7 @@ x-flows:
                       category: SITE
                 provider:
                   id: P1
+                  rating: 4.5 | 5000
                   descriptor:
                     name: Unreserved Entry Pass
                     images:
@@ -13046,7 +13258,7 @@ x-flows:
                           - url: >-
                               https://api.unreserved-entry-pass.com/sites/images/location.png
                             size_type: md
-                      rating: '5'
+                      rating: 5 | 890
                       time:
                         - label: OPERATIONAL_HOURS
                           days: 1,2,3,4,5,6,7
@@ -13346,7 +13558,7 @@ x-flows:
               bap_id: api.example-bap.com
               transaction_id: cf7bb367-c820-4bc9-9be8-f548e0bbf222
               message_id: 7b355323-11aa-4be9-9648-9628618b1157
-              version: 2.0.0
+              version: 2.1.0
               action: select
               bap_uri: https://api.example-bap.com/beckn/
               ttl: PT30S
@@ -13436,7 +13648,7 @@ x-flows:
               bap_id: api.example-bap.com
               transaction_id: cf7bb367-c820-4bc9-9be8-f548e0bbf222
               message_id: 7b355323-11aa-4be9-9648-9628618b1157
-              version: 2.0.0
+              version: 2.1.0
               action: on_select
               bap_uri: https://api.example-bap.com/beckn/
               ttl: PT30S
@@ -13517,8 +13729,8 @@ x-flows:
                         measure:
                           value: '10'
                           unit: INR
-                    convenience_terms:
-                      - convenience_eligible: true
+                    commission_terms:
+                      - convenience_allowed: true
                         discount_allowed: true
                     time:
                       label: VALIDITY
@@ -13625,8 +13837,8 @@ x-flows:
                         measure:
                           value: '10'
                           unit: INR
-                    convenience_terms:
-                      - convenience_eligible: true
+                    commission_terms:
+                      - convenience_allowed: true
                         discount_allowed: true
                     time:
                       label: VALIDITY
@@ -13744,7 +13956,10 @@ x-flows:
                               person along with a spare battery
                 fulfillments:
                   - id: F1
+                    rating: 4 | 900
                     type: VISIT
+                    time:
+                      label: ACTIVE
                     stops:
                       - type: START
                         id: '1'
@@ -13754,6 +13969,7 @@ x-flows:
                               https://api.unreserved-entry-pass.com/sites/additional-info
                             content_type: text/plain
                         time:
+                          label: PLANNED
                           timestamp: '2024-06-28T05:00:16.000Z'
                       - type: CHECKPOINT
                         id: '2'
@@ -13764,6 +13980,8 @@ x-flows:
                               https://api.unreserved-entry-pass.com/sites/additional-info
                             content_type: text/plain
                         time:
+                          label: PLANNED
+                          timestamp: '2024-06-28T05:00:16.000Z'
                           duration: PT2H
                       - type: CHECKPOINT
                         id: '3'
@@ -13774,6 +13992,8 @@ x-flows:
                               https://api.unreserved-entry-pass.com/sites/additional-info
                             content_type: text/plain
                         time:
+                          label: PLANNED
+                          timestamp: '2024-06-28T05:00:16.000Z'
                           duration: PT2H
                       - type: END
                         id: '4'
@@ -13784,6 +14004,8 @@ x-flows:
                               https://api.unreserved-entry-pass.com/sites/additional-info
                             content_type: text/plain
                         time:
+                          label: PLANNED
+                          timestamp: '2024-06-28T05:00:16.000Z'
                           duration: PT2H
                     agent:
                       organization:
@@ -13794,6 +14016,7 @@ x-flows:
                       category: SITE
                 provider:
                   id: P1
+                  rating: 4.5 | 5000
                   descriptor:
                     name: Unreserved Entry Pass
                     images:
@@ -13820,7 +14043,7 @@ x-flows:
                           - url: >-
                               https://api.unreserved-entry-pass.com/sites/images/location.png
                             size_type: md
-                      rating: '5'
+                      rating: 5 | 890
                       time:
                         - label: OPERATIONAL_HOURS
                           days: 1,2,3,4,5,6,7
@@ -14017,7 +14240,7 @@ x-flows:
               bap_id: api.example-bap.com
               transaction_id: cf7bb367-c820-4bc9-9be8-f548e0bbf222
               message_id: 7b355323-11aa-4be9-9648-9628618b1157
-              version: 2.0.0
+              version: 2.1.0
               action: select
               bap_uri: https://api.example-bap.com/beckn/
               ttl: PT30S
@@ -14119,7 +14342,7 @@ x-flows:
               bap_id: api.example-bap.com
               transaction_id: cf7bb367-c820-4bc9-9be8-f548e0bbf222
               message_id: 7b355323-11aa-4be9-9648-9628618b1157
-              version: 2.0.0
+              version: 2.1.0
               action: on_select
               bap_uri: https://api.example-bap.com/beckn/
               ttl: PT30S
@@ -14200,8 +14423,8 @@ x-flows:
                         measure:
                           value: '10'
                           unit: INR
-                    convenience_terms:
-                      - convenience_eligible: true
+                    commission_terms:
+                      - convenience_allowed: true
                         discount_allowed: true
                     time:
                       label: VALIDITY
@@ -14295,8 +14518,8 @@ x-flows:
                         measure:
                           value: '10'
                           unit: INR
-                    convenience_terms:
-                      - convenience_eligible: true
+                    commission_terms:
+                      - convenience_allowed: true
                         discount_allowed: true
                     time:
                       label: VALIDITY
@@ -14401,7 +14624,10 @@ x-flows:
                               person along with a spare battery
                 fulfillments:
                   - id: F1
+                    rating: 4 | 900
                     type: VISIT
+                    time:
+                      label: ACTIVE
                     stops:
                       - type: START
                         id: '1'
@@ -14411,6 +14637,7 @@ x-flows:
                               https://api.unreserved-entry-pass.com/sites/additional-info
                             content_type: text/plain
                         time:
+                          label: PLANNED
                           timestamp: '2024-06-28T05:00:16.000Z'
                       - type: CHECKPOINT
                         id: '2'
@@ -14421,6 +14648,8 @@ x-flows:
                               https://api.unreserved-entry-pass.com/sites/additional-info
                             content_type: text/plain
                         time:
+                          label: PLANNED
+                          timestamp: '2024-06-28T05:00:16.000Z'
                           duration: PT2H
                       - type: CHECKPOINT
                         id: '3'
@@ -14431,6 +14660,8 @@ x-flows:
                               https://api.unreserved-entry-pass.com/sites/additional-info
                             content_type: text/plain
                         time:
+                          label: PLANNED
+                          timestamp: '2024-06-28T05:00:16.000Z'
                           duration: PT2H
                       - type: END
                         id: '4'
@@ -14441,6 +14672,8 @@ x-flows:
                               https://api.unreserved-entry-pass.com/sites/additional-info
                             content_type: text/plain
                         time:
+                          label: PLANNED
+                          timestamp: '2024-06-28T05:00:16.000Z'
                           duration: PT2H
                     agent:
                       organization:
@@ -14451,6 +14684,7 @@ x-flows:
                       category: SITE
                 provider:
                   id: P1
+                  rating: 4.5 | 5000
                   descriptor:
                     name: Unreserved Entry Pass
                     images:
@@ -14477,7 +14711,7 @@ x-flows:
                           - url: >-
                               https://api.unreserved-entry-pass.com/sites/images/location.png
                             size_type: md
-                      rating: '5'
+                      rating: 5 | 890
                       time:
                         - label: OPERATIONAL_HOURS
                           days: 1,2,3,4,5,6,7
@@ -14597,7 +14831,7 @@ x-flows:
               bap_id: api.example-bap.com
               transaction_id: cf7bb367-c820-4bc9-9be8-f548e0bbf222
               message_id: 764b4322-8f7c-402c-b907-80484e9ad40c
-              version: 2.0.0
+              version: 2.1.0
               action: init
               bap_uri: https://api.example-bap.com/beckn/
               ttl: PT30S
@@ -14773,7 +15007,7 @@ x-flows:
               bap_id: api.example-bap.com
               transaction_id: cf7bb367-c820-4bc9-9be8-f548e0bbf222
               message_id: 036eedaf-7af0-42b5-8764-5b00b5b55a5d
-              version: 2.0.0
+              version: 2.1.0
               action: on_init
               bap_uri: https://api.example-bap.com/beckn/
               ttl: PT30S
@@ -14854,8 +15088,8 @@ x-flows:
                         measure:
                           value: '10'
                           unit: INR
-                    convenience_terms:
-                      - convenience_eligible: true
+                    commission_terms:
+                      - convenience_allowed: true
                         discount_allowed: true
                     time:
                       label: VALIDITY
@@ -14934,8 +15168,8 @@ x-flows:
                         measure:
                           value: '10'
                           unit: INR
-                    convenience_terms:
-                      - convenience_eligible: true
+                    commission_terms:
+                      - convenience_allowed: true
                         discount_allowed: true
                     time:
                       label: VALIDITY
@@ -15025,7 +15259,10 @@ x-flows:
                               person along with a spare battery
                 fulfillments:
                   - id: F1
+                    rating: 4 | 900
                     type: VISIT
+                    time:
+                      label: ACTIVE
                     stops:
                       - type: START
                         id: '1'
@@ -15035,6 +15272,7 @@ x-flows:
                               https://api.unreserved-entry-pass.com/sites/additional-info
                             content_type: text/plain
                         time:
+                          label: PLANNED
                           timestamp: '2024-06-28T05:00:16.000Z'
                       - type: CHECKPOINT
                         id: '2'
@@ -15045,6 +15283,8 @@ x-flows:
                               https://api.unreserved-entry-pass.com/sites/additional-info
                             content_type: text/plain
                         time:
+                          label: PLANNED
+                          timestamp: '2024-06-28T05:00:16.000Z'
                           duration: PT2H
                       - type: CHECKPOINT
                         id: '3'
@@ -15055,6 +15295,8 @@ x-flows:
                               https://api.unreserved-entry-pass.com/sites/additional-info
                             content_type: text/plain
                         time:
+                          label: PLANNED
+                          timestamp: '2024-06-28T05:00:16.000Z'
                           duration: PT2H
                       - type: END
                         id: '4'
@@ -15065,6 +15307,8 @@ x-flows:
                               https://api.unreserved-entry-pass.com/sites/additional-info
                             content_type: text/plain
                         time:
+                          label: PLANNED
+                          timestamp: '2024-06-28T05:00:16.000Z'
                           duration: PT2H
                     agent:
                       organization:
@@ -15075,6 +15319,7 @@ x-flows:
                       category: SITE
                 provider:
                   id: P1
+                  rating: 4.5 | 5000
                   descriptor:
                     name: Unreserved Entry Pass
                     images:
@@ -15101,7 +15346,7 @@ x-flows:
                           - url: >-
                               https://api.unreserved-entry-pass.com/sites/images/location.png
                             size_type: md
-                      rating: '5'
+                      rating: 5 | 890
                       time:
                         - label: OPERATIONAL_HOURS
                           days: 1,2,3,4,5,6,7
@@ -15290,7 +15535,7 @@ x-flows:
               bap_id: api.example-bap.com
               transaction_id: cf7bb367-c820-4bc9-9be8-f548e0bbf222
               message_id: 6d287e01-59bc-4c6d-b0ab-e07649eae6b2
-              version: 2.0.0
+              version: 2.1.0
               action: confirm
               bap_uri: https://api.example-bap.com/beckn/
               ttl: PT30S
@@ -15505,7 +15750,7 @@ x-flows:
               bap_id: api.example-bap.com
               transaction_id: cf7bb367-c820-4bc9-9be8-f548e0bbf222
               message_id: 6d287e01-59bc-4c6d-b0ab-e07649eae6b2
-              version: 2.0.0
+              version: 2.1.0
               action: on_confirm
               bap_uri: https://api.example-bap.com/beckn/
               ttl: PT30S
@@ -15588,8 +15833,8 @@ x-flows:
                         measure:
                           value: '10'
                           unit: INR
-                    convenience_terms:
-                      - convenience_eligible: true
+                    commission_terms:
+                      - convenience_allowed: true
                         discount_allowed: true
                     time:
                       label: VALIDITY
@@ -15668,8 +15913,8 @@ x-flows:
                         measure:
                           value: '10'
                           unit: INR
-                    convenience_terms:
-                      - convenience_eligible: true
+                    commission_terms:
+                      - convenience_allowed: true
                         discount_allowed: true
                     time:
                       label: VALIDITY
@@ -15759,7 +16004,10 @@ x-flows:
                               person along with a spare battery
                 fulfillments:
                   - id: F1
+                    rating: 4 | 900
                     type: VISIT
+                    time:
+                      label: ACTIVE
                     state:
                       descriptor:
                         code: CONFIRMED
@@ -15772,6 +16020,7 @@ x-flows:
                               https://api.unreserved-entry-pass.com/sites/additional-info
                             content_type: text/plain
                         time:
+                          label: PLANNED
                           timestamp: '2024-06-28T05:00:16.000Z'
                         authorization:
                           type: QR
@@ -15788,6 +16037,8 @@ x-flows:
                               https://api.unreserved-entry-pass.com/sites/additional-info
                             content_type: text/plain
                         time:
+                          label: PLANNED
+                          timestamp: '2024-06-28T05:00:16.000Z'
                           duration: PT2H
                       - type: CHECKPOINT
                         id: '3'
@@ -15798,6 +16049,8 @@ x-flows:
                               https://api.unreserved-entry-pass.com/sites/additional-info
                             content_type: text/plain
                         time:
+                          label: PLANNED
+                          timestamp: '2024-06-28T05:00:16.000Z'
                           duration: PT2H
                       - type: END
                         id: '4'
@@ -15808,6 +16061,8 @@ x-flows:
                               https://api.unreserved-entry-pass.com/sites/additional-info
                             content_type: text/plain
                         time:
+                          label: PLANNED
+                          timestamp: '2024-06-28T05:00:16.000Z'
                           duration: PT2H
                     agent:
                       organization:
@@ -15818,6 +16073,7 @@ x-flows:
                       category: SITE
                 provider:
                   id: P1
+                  rating: 4.5 | 5000
                   descriptor:
                     name: Unreserved Entry Pass
                     images:
@@ -15844,7 +16100,7 @@ x-flows:
                           - url: >-
                               https://api.unreserved-entry-pass.com/sites/images/location.png
                             size_type: md
-                      rating: '5'
+                      rating: 5 | 890
                       time:
                         - label: OPERATIONAL_HOURS
                           days: 1,2,3,4,5,6,7
@@ -16061,7 +16317,7 @@ x-flows:
               bap_id: api.example-bap.com
               transaction_id: cf7bb367-c820-4bc9-9be8-f548e0bbf222
               message_id: 6d287e01-59bc-4c6d-b0ab-e07649eae6b2
-              version: 2.0.0
+              version: 2.1.0
               action: on_status
               bap_uri: https://api.example-bap.com/beckn/
               ttl: PT30S
@@ -16144,8 +16400,8 @@ x-flows:
                         measure:
                           value: '10'
                           unit: INR
-                    convenience_terms:
-                      - convenience_eligible: true
+                    commission_terms:
+                      - convenience_allowed: true
                         discount_allowed: true
                     time:
                       label: VALIDITY
@@ -16224,8 +16480,8 @@ x-flows:
                         measure:
                           value: '10'
                           unit: INR
-                    convenience_terms:
-                      - convenience_eligible: true
+                    commission_terms:
+                      - convenience_allowed: true
                         discount_allowed: true
                     time:
                       label: VALIDITY
@@ -16319,7 +16575,10 @@ x-flows:
                   phone: +91-9897867564
                 fulfillments:
                   - id: F1
+                    rating: 4 | 900
                     type: VISIT
+                    time:
+                      label: ACTIVE
                     state:
                       descriptor:
                         code: COMPLETED
@@ -16332,6 +16591,7 @@ x-flows:
                               https://api.unreserved-entry-pass.com/sites/additional-info
                             content_type: text/plain
                         time:
+                          label: PLANNED
                           timestamp: '2024-06-28T05:00:16.000Z'
                         authorization:
                           type: QR
@@ -16348,6 +16608,7 @@ x-flows:
                       category: SITE
                 provider:
                   id: P1
+                  rating: 4.5 | 5000
                   descriptor:
                     name: Unreserved Entry Pass
                     images:
@@ -16374,7 +16635,7 @@ x-flows:
                           - url: >-
                               https://api.unreserved-entry-pass.com/sites/images/location.png
                             size_type: md
-                      rating: '5'
+                      rating: 5 | 890
                       time:
                         - label: OPERATIONAL_HOURS
                           days: 1,2,3,4,5,6,7
@@ -16612,7 +16873,7 @@ x-flows:
               bap_id: api.example-bap.com
               transaction_id: cf7bb367-c820-4bc9-9be8-f548e0bbf222
               message_id: 0ca6e299-b980-41c9-8bcc-b6a9a77cbd8d
-              version: 2.0.0
+              version: 2.1.0
               action: status
               bap_uri: https://api.example-bap.com/beckn/
               ttl: PT30S
@@ -16651,7 +16912,7 @@ x-flows:
               bap_id: api.example-bap.com
               transaction_id: cf7bb367-c820-4bc9-9be8-f548e0bbf222
               message_id: 0ca6e299-b980-41c9-8bcc-b6a9a77cbd8d
-              version: 2.0.0
+              version: 2.1.0
               action: on_status
               bap_uri: https://api.example-bap.com/beckn/
               ttl: PT30S
@@ -16899,7 +17160,10 @@ x-flows:
                               person along with a spare battery
                 fulfillments:
                   - id: F1
+                    rating: 4 | 900
                     type: VISIT
+                    time:
+                      label: ACTIVE
                     state:
                       descriptor:
                         code: CONFIRMED
@@ -16912,6 +17176,7 @@ x-flows:
                               https://api.unreserved-entry-pass.com/sites/additional-info
                             content_type: text/plain
                         time:
+                          label: PLANNED
                           timestamp: '2024-06-28T05:00:16.000Z'
                         authorization:
                           type: QR
@@ -16928,6 +17193,8 @@ x-flows:
                               https://api.unreserved-entry-pass.com/sites/additional-info
                             content_type: text/plain
                         time:
+                          label: PLANNED
+                          timestamp: '2024-06-28T05:00:16.000Z'
                           duration: PT2H
                       - type: CHECKPOINT
                         id: '3'
@@ -16938,6 +17205,8 @@ x-flows:
                               https://api.unreserved-entry-pass.com/sites/additional-info
                             content_type: text/plain
                         time:
+                          label: PLANNED
+                          timestamp: '2024-06-28T05:00:16.000Z'
                           duration: PT2H
                       - type: END
                         id: '4'
@@ -16948,6 +17217,8 @@ x-flows:
                               https://api.unreserved-entry-pass.com/sites/additional-info
                             content_type: text/plain
                         time:
+                          label: PLANNED
+                          timestamp: '2024-06-28T05:00:16.000Z'
                           duration: PT2H
                     agent:
                       organization:
@@ -16958,6 +17229,7 @@ x-flows:
                       category: SITE
                 provider:
                   id: P1
+                  rating: 4.5 | 5000
                   descriptor:
                     name: Unreserved Entry Pass
                     images:
@@ -16984,7 +17256,7 @@ x-flows:
                           - url: >-
                               https://api.unreserved-entry-pass.com/sites/images/location.png
                             size_type: md
-                      rating: '5'
+                      rating: 5 | 890
                       time:
                         - label: OPERATIONAL_HOURS
                           days: 1,2,3,4,5,6,7
@@ -17173,7 +17445,7 @@ x-flows:
               bap_id: api.example-bap.com
               transaction_id: cf7bb367-c820-4bc9-9be8-f548e0bbf222
               message_id: 83fc2d6c-9d92-4b8a-a0bb-9e410d2b2a1e
-              version: 2.0.0
+              version: 2.1.0
               action: cancel
               bap_uri: https://api.example-bap.com/beckn/
               ttl: PT30S
@@ -17216,7 +17488,7 @@ x-flows:
               bap_id: api.example-bap.com
               transaction_id: cf7bb367-c820-4bc9-9be8-f548e0bbf222
               message_id: 83fc2d6c-9d92-4b8a-a0bb-9e410d2b2a1e
-              version: 2.0.0
+              version: 2.1.0
               action: on_cancel
               bap_uri: https://api.example-bap.com/beckn/
               ttl: PT30S
@@ -17464,7 +17736,10 @@ x-flows:
                               person along with a spare battery
                 fulfillments:
                   - id: F1
+                    rating: 4 | 900
                     type: VISIT
+                    time:
+                      label: ACTIVE
                     state:
                       descriptor:
                         code: CONFIRMED
@@ -17477,6 +17752,7 @@ x-flows:
                               https://api.unreserved-entry-pass.com/sites/additional-info
                             content_type: text/plain
                         time:
+                          label: PLANNED
                           timestamp: '2024-06-28T05:00:16.000Z'
                           duration: PT2H
                         authorization:
@@ -17494,6 +17770,8 @@ x-flows:
                               https://api.unreserved-entry-pass.com/sites/additional-info
                             content_type: text/plain
                         time:
+                          label: PLANNED
+                          timestamp: '2024-06-28T05:00:16.000Z'
                           duration: PT2H
                       - type: CHECKPOINT
                         id: '3'
@@ -17504,7 +17782,9 @@ x-flows:
                               https://api.unreserved-entry-pass.com/sites/additional-info
                             content_type: text/plain
                         time:
+                          label: PLANNED
                           duration: PT2H
+                          timestamp: '2024-06-28T05:00:16.000Z'
                       - type: END
                         id: '4'
                         parent_stop_id: '3'
@@ -17514,6 +17794,8 @@ x-flows:
                               https://api.unreserved-entry-pass.com/sites/additional-info
                             content_type: text/plain
                         time:
+                          label: PLANNED
+                          timestamp: '2024-06-28T05:00:16.000Z'
                           duration: PT2H
                     agent:
                       organization:
@@ -17524,6 +17806,7 @@ x-flows:
                       category: SITE
                 provider:
                   id: P1
+                  rating: 4.5 | 5000
                   descriptor:
                     name: Event ticketing
                     images:
@@ -17560,7 +17843,7 @@ x-flows:
                           range:
                             start: '2026-01-26T09:00:00Z'
                             end: '2026-01-26T11:00:00Z'
-                      rating: '5'
+                      rating: 5 | 890
                 cancellation_terms:
                   - cancellation_fee:
                       percentage: '10'
@@ -17787,7 +18070,7 @@ x-flows:
               bap_id: api.example-bap.com
               transaction_id: cf7bb367-c820-4bc9-9be8-f548e0bbf222
               message_id: af0fb8a7-0ca0-4c40-85f5-f95dcff61215
-              version: 2.0.0
+              version: 2.1.0
               action: cancel
               bap_uri: https://api.example-bap.com/beckn/
               ttl: PT30S
@@ -17830,7 +18113,7 @@ x-flows:
               bap_id: api.example-bap.com
               transaction_id: cf7bb367-c820-4bc9-9be8-f548e0bbf222
               message_id: af0fb8a7-0ca0-4c40-85f5-f95dcff61215
-              version: 2.0.0
+              version: 2.1.0
               action: on_cancel
               bap_uri: https://api.example-bap.com/beckn/
               ttl: PT30S
@@ -18078,7 +18361,10 @@ x-flows:
                               person along with a spare battery
                 fulfillments:
                   - id: F1
+                    rating: 4 | 900
                     type: VISIT
+                    time:
+                      label: ACTIVE
                     state:
                       descriptor:
                         code: CONFIRMED
@@ -18091,6 +18377,7 @@ x-flows:
                               https://api.unreserved-entry-pass.com/sites/additional-info
                             content_type: text/plain
                         time:
+                          label: PLANNED
                           timestamp: '2024-06-28T05:00:16.000Z'
                         authorization:
                           type: QR
@@ -18107,6 +18394,8 @@ x-flows:
                               https://api.unreserved-entry-pass.com/sites/additional-info
                             content_type: text/plain
                         time:
+                          label: PLANNED
+                          timestamp: '2024-06-28T05:00:16.000Z'
                           duration: PT2H
                       - type: CHECKPOINT
                         id: '3'
@@ -18117,6 +18406,8 @@ x-flows:
                               https://api.unreserved-entry-pass.com/sites/additional-info
                             content_type: text/plain
                         time:
+                          label: PLANNED
+                          timestamp: '2024-06-28T05:00:16.000Z'
                           duration: PT2H
                       - type: END
                         id: '4'
@@ -18127,6 +18418,8 @@ x-flows:
                               https://api.unreserved-entry-pass.com/sites/additional-info
                             content_type: text/plain
                         time:
+                          label: PLANNED
+                          timestamp: '2024-06-28T05:00:16.000Z'
                           duration: PT2H
                     agent:
                       organization:
@@ -18137,6 +18430,7 @@ x-flows:
                       category: SITE
                 provider:
                   id: P1
+                  rating: 4.5 | 5000
                   descriptor:
                     name: Unreserved Entry Pass
                     images:
@@ -18163,7 +18457,7 @@ x-flows:
                           - url: >-
                               https://api.unreserved-entry-pass.com/sites/images/location.png
                             size_type: md
-                      rating: '5'
+                      rating: 5 | 890
                       time:
                         - label: OPERATIONAL_HOURS
                           days: 1,2,3,4,5,6,7
@@ -18446,7 +18740,7 @@ x-flows:
               bap_id: api.example-bap.com
               transaction_id: cf7bb367-c820-4bc9-9be8-f548e0bbf222
               message_id: 83fc2d6c-9d92-4b8a-a0bb-9e410d2b2a1e
-              version: 2.0.0
+              version: 2.1.0
               action: cancel
               bap_uri: https://api.example-bap.com/beckn/
               ttl: PT30S
@@ -18491,7 +18785,7 @@ x-flows:
               bap_id: api.example-bap.com
               transaction_id: cf7bb367-c820-4bc9-9be8-f548e0bbf222
               message_id: 83fc2d6c-9d92-4b8a-a0bb-9e410d2b2a1e
-              version: 2.0.0
+              version: 2.1.0
               action: on_cancel
               bap_uri: https://api.example-bap.com/beckn/
               ttl: PT30S
@@ -18739,7 +19033,10 @@ x-flows:
                               person along with a spare battery
                 fulfillments:
                   - id: F1
+                    rating: 4 | 900
                     type: VISIT
+                    time:
+                      label: ACTIVE
                     state:
                       descriptor:
                         code: CONFIRMED
@@ -18752,6 +19049,7 @@ x-flows:
                               https://api.unreserved-entry-pass.com/sites/additional-info
                             content_type: text/plain
                         time:
+                          label: PLANNED
                           timestamp: '2024-06-28T05:00:16.000Z'
                         authorization:
                           type: QR
@@ -18768,6 +19066,8 @@ x-flows:
                               https://api.unreserved-entry-pass.com/sites/additional-info
                             content_type: text/plain
                         time:
+                          label: PLANNED
+                          timestamp: '2024-06-28T05:00:16.000Z'
                           duration: PT2H
                       - type: CHECKPOINT
                         id: '3'
@@ -18778,6 +19078,8 @@ x-flows:
                               https://api.unreserved-entry-pass.com/sites/additional-info
                             content_type: text/plain
                         time:
+                          label: PLANNED
+                          timestamp: '2024-06-28T05:00:16.000Z'
                           duration: PT2H
                       - type: END
                         id: '4'
@@ -18788,6 +19090,8 @@ x-flows:
                               https://api.unreserved-entry-pass.com/sites/additional-info
                             content_type: text/plain
                         time:
+                          label: PLANNED
+                          timestamp: '2024-06-28T05:00:16.000Z'
                           duration: PT2H
                     agent:
                       organization:
@@ -18798,6 +19102,7 @@ x-flows:
                       category: SITE
                 provider:
                   id: P1
+                  rating: 4.5 | 5000
                   descriptor:
                     name: Event ticketing
                     images:
@@ -18824,7 +19129,7 @@ x-flows:
                           - url: >-
                               https://api.unreserved-entry-pass.com/sites/images/location.png
                             size_type: md
-                      rating: '5'
+                      rating: 5 | 890
                       time:
                         - label: OPERATIONAL_HOURS
                           days: 1,2,3,4,5,6,7
@@ -19054,7 +19359,7 @@ x-flows:
               bap_id: api.example-bap.com
               transaction_id: cf7bb367-c820-4bc9-9be8-f548e0bbf222
               message_id: af0fb8a7-0ca0-4c40-85f5-f95dcff61215
-              version: 2.0.0
+              version: 2.1.0
               action: cancel
               bap_uri: https://api.example-bap.com/beckn/
               ttl: PT30S
@@ -19097,7 +19402,7 @@ x-flows:
               bap_id: api.example-bap.com
               transaction_id: cf7bb367-c820-4bc9-9be8-f548e0bbf222
               message_id: af0fb8a7-0ca0-4c40-85f5-f95dcff61215
-              version: 2.0.0
+              version: 2.1.0
               action: on_cancel
               bap_uri: https://api.example-bap.com/beckn/
               ttl: PT30S
@@ -19345,7 +19650,10 @@ x-flows:
                               person along with a spare battery
                 fulfillments:
                   - id: F1
+                    rating: 4 | 900
                     type: VISIT
+                    time:
+                      label: ACTIVE
                     state:
                       descriptor:
                         code: CONFIRMED
@@ -19358,6 +19666,7 @@ x-flows:
                               https://api.unreserved-entry-pass.com/sites/additional-info
                             content_type: text/plain
                         time:
+                          label: PLANNED
                           timestamp: '2024-06-28T05:00:16.000Z'
                         authorization:
                           type: QR
@@ -19374,6 +19683,8 @@ x-flows:
                               https://api.unreserved-entry-pass.com/sites/additional-info
                             content_type: text/plain
                         time:
+                          label: PLANNED
+                          timestamp: '2024-06-28T05:00:16.000Z'
                           duration: PT2H
                       - type: CHECKPOINT
                         id: '3'
@@ -19384,6 +19695,8 @@ x-flows:
                               https://api.unreserved-entry-pass.com/sites/additional-info
                             content_type: text/plain
                         time:
+                          label: PLANNED
+                          timestamp: '2024-06-28T05:00:16.000Z'
                           duration: PT2H
                       - type: END
                         id: '4'
@@ -19394,6 +19707,8 @@ x-flows:
                               https://api.unreserved-entry-pass.com/sites/additional-info
                             content_type: text/plain
                         time:
+                          label: PLANNED
+                          timestamp: '2024-06-28T05:00:16.000Z'
                           duration: PT2H
                     agent:
                       organization:
@@ -19404,6 +19719,7 @@ x-flows:
                       category: SITE
                 provider:
                   id: P1
+                  rating: 4.5 | 5000
                   descriptor:
                     name: Unreserved Entry Pass
                     images:
@@ -19430,7 +19746,7 @@ x-flows:
                           - url: >-
                               https://api.unreserved-entry-pass.com/sites/images/location.png
                             size_type: md
-                      rating: '5'
+                      rating: 5 | 890
                       time:
                         - label: OPERATIONAL_HOURS
                           days: 1,2,3,4,5,6,7
@@ -19685,7 +20001,7 @@ x-flows:
               bap_id: api.example-bap.com
               transaction_id: cf7bb367-c820-4bc9-9be8-f548e0bbf222
               message_id: 5805a26e-f0b0-423d-8913-acb5a7744acf
-              version: 2.0.0
+              version: 2.1.0
               action: update
               bap_uri: https://api.example-bap.com/beckn/
               ttl: PT30S
@@ -19733,7 +20049,7 @@ x-flows:
               bap_id: api.example-bap.com
               transaction_id: cf7bb367-c820-4bc9-9be8-f548e0bbf222
               message_id: 5805a26e-f0b0-423d-8913-acb5a7744acf
-              version: 2.0.0
+              version: 2.1.0
               action: on_update
               bap_uri: https://api.example-bap.com/beckn/
               ttl: PT30S
@@ -19981,7 +20297,10 @@ x-flows:
                               person along with a spare battery
                 fulfillments:
                   - id: F1
+                    rating: 4 | 900
                     type: VISIT
+                    time:
+                      label: ACTIVE
                     state:
                       descriptor:
                         code: CONFIRMED
@@ -19994,6 +20313,7 @@ x-flows:
                               https://api.unreserved-entry-pass.com/sites/additional-info
                             content_type: text/plain
                         time:
+                          label: PLANNED
                           timestamp: '2024-06-28T05:00:16.000Z'
                         authorization:
                           type: QR
@@ -20010,6 +20330,8 @@ x-flows:
                               https://api.unreserved-entry-pass.com/sites/additional-info
                             content_type: text/plain
                         time:
+                          label: PLANNED
+                          timestamp: '2024-06-28T05:00:16.000Z'
                           duration: PT2H
                       - type: CHECKPOINT
                         id: '3'
@@ -20020,6 +20342,8 @@ x-flows:
                               https://api.unreserved-entry-pass.com/sites/additional-info
                             content_type: text/plain
                         time:
+                          label: PLANNED
+                          timestamp: '2024-06-28T05:00:16.000Z'
                           duration: PT2H
                       - type: END
                         id: '4'
@@ -20030,6 +20354,8 @@ x-flows:
                               https://api.unreserved-entry-pass.com/sites/additional-info
                             content_type: text/plain
                         time:
+                          label: PLANNED
+                          timestamp: '2024-06-28T05:00:16.000Z'
                           duration: PT2H
                     agent:
                       organization:
@@ -20040,6 +20366,7 @@ x-flows:
                       category: SITE
                 provider:
                   id: P1
+                  rating: 4.5 | 5000
                   descriptor:
                     name: Unreserved Entry Pass
                     images:
@@ -20066,7 +20393,7 @@ x-flows:
                           - url: >-
                               https://api.unreserved-entry-pass.com/sites/images/location.png
                             size_type: md
-                      rating: '5'
+                      rating: 5 | 890
                       time:
                         - label: OPERATIONAL_HOURS
                           days: 1,2,3,4,5,6,7
@@ -20278,7 +20605,7 @@ x-flows:
               bap_id: api.example-bap.com
               transaction_id: cf7bb367-c820-4bc9-9be8-f548e0bbf222
               message_id: 29e8528f-e679-4264-995b-0f6b9a4ffc0d
-              version: 2.0.0
+              version: 2.1.0
               action: update
               bap_uri: https://api.example-bap.com/beckn/
               ttl: PT30S
@@ -20326,7 +20653,7 @@ x-flows:
               bap_id: api.example-bap.com
               transaction_id: cf7bb367-c820-4bc9-9be8-f548e0bbf222
               message_id: 29e8528f-e679-4264-995b-0f6b9a4ffc0d
-              version: 2.0.0
+              version: 2.1.0
               action: on_update
               bap_uri: https://api.example-bap.com/beckn/
               ttl: PT30S
@@ -20574,7 +20901,10 @@ x-flows:
                               person along with a spare battery
                 fulfillments:
                   - id: F1
+                    rating: 4 | 900
                     type: VISIT
+                    time:
+                      label: ACTIVE
                     state:
                       descriptor:
                         code: CONFIRMED
@@ -20587,6 +20917,7 @@ x-flows:
                               https://api.unreserved-entry-pass.com/sites/additional-info
                             content_type: text/plain
                         time:
+                          label: PLANNED
                           timestamp: '2024-06-28T05:00:16.000Z'
                         authorization:
                           type: QR
@@ -20603,6 +20934,8 @@ x-flows:
                               https://api.unreserved-entry-pass.com/sites/additional-info
                             content_type: text/plain
                         time:
+                          label: PLANNED
+                          timestamp: '2024-06-28T05:00:16.000Z'
                           duration: PT2H
                       - type: CHECKPOINT
                         id: '3'
@@ -20613,6 +20946,8 @@ x-flows:
                               https://api.unreserved-entry-pass.com/sites/additional-info
                             content_type: text/plain
                         time:
+                          label: PLANNED
+                          timestamp: '2024-06-28T05:00:16.000Z'
                           duration: PT2H
                       - type: END
                         id: '4'
@@ -20623,6 +20958,8 @@ x-flows:
                               https://api.unreserved-entry-pass.com/sites/additional-info
                             content_type: text/plain
                         time:
+                          label: PLANNED
+                          timestamp: '2024-06-28T05:00:16.000Z'
                           duration: PT2H
                     agent:
                       organization:
@@ -20633,6 +20970,7 @@ x-flows:
                       category: SITE
                 provider:
                   id: P1
+                  rating: 4.5 | 5000
                   descriptor:
                     name: Unreserved Entry Pass
                     images:
@@ -20659,7 +20997,7 @@ x-flows:
                           - url: >-
                               https://api.unreserved-entry-pass.com/sites/images/location.png
                             size_type: md
-                      rating: '5'
+                      rating: 5 | 890
                       time:
                         - label: OPERATIONAL_HOURS
                           days: 1,2,3,4,5,6,7
@@ -20905,7 +21243,7 @@ x-flows:
               bap_id: api.example-bap.com
               transaction_id: cf7bb367-c820-4bc9-9be8-f548e0bbf222
               message_id: af0fb8a7-0ca0-4c40-85f5-f95dcff61215
-              version: 2.0.0
+              version: 2.1.0
               action: on_cancel
               bap_uri: https://api.example-bap.com/beckn/
               ttl: PT30S
@@ -21153,7 +21491,10 @@ x-flows:
                               person along with a spare battery
                 fulfillments:
                   - id: F1
+                    rating: 4 | 900
                     type: VISIT
+                    time:
+                      label: ACTIVE
                     state:
                       descriptor:
                         code: CONFIRMED
@@ -21166,6 +21507,7 @@ x-flows:
                               https://api.unreserved-entry-pass.com/sites/additional-info
                             content_type: text/plain
                         time:
+                          label: PLANNED
                           timestamp: '2024-06-28T05:00:16.000Z'
                         authorization:
                           type: QR
@@ -21182,6 +21524,8 @@ x-flows:
                               https://api.unreserved-entry-pass.com/sites/additional-info
                             content_type: text/plain
                         time:
+                          label: PLANNED
+                          timestamp: '2024-06-28T05:00:16.000Z'
                           duration: PT2H
                       - type: CHECKPOINT
                         id: '3'
@@ -21192,6 +21536,8 @@ x-flows:
                               https://api.unreserved-entry-pass.com/sites/additional-info
                             content_type: text/plain
                         time:
+                          label: PLANNED
+                          timestamp: '2024-06-28T05:00:16.000Z'
                           duration: PT2H
                       - type: END
                         id: '4'
@@ -21202,6 +21548,8 @@ x-flows:
                               https://api.unreserved-entry-pass.com/sites/additional-info
                             content_type: text/plain
                         time:
+                          label: PLANNED
+                          timestamp: '2024-06-28T05:00:16.000Z'
                           duration: PT2H
                     agent:
                       organization:
@@ -21212,6 +21560,7 @@ x-flows:
                       category: SITE
                 provider:
                   id: P1
+                  rating: 4.5 | 5000
                   descriptor:
                     name: Unreserved Entry Pass
                     images:
@@ -21238,7 +21587,7 @@ x-flows:
                           - url: >-
                               https://api.unreserved-entry-pass.com/sites/images/location.png
                             size_type: md
-                      rating: '5'
+                      rating: 5 | 890
                       time:
                         - label: OPERATIONAL_HOURS
                           days: 1,2,3,4,5,6,7
@@ -21536,7 +21885,7 @@ x-flows:
               bap_id: api.example-bap.com
               transaction_id: cf7bb367-c820-4bc9-9be8-f548e0bbf222
               message_id: 7b355323-11aa-4be9-9648-9628618b1157
-              version: 2.0.0
+              version: 2.1.0
               action: rating
               bap_uri: https://api.example-bap.com/beckn/
               ttl: PT30S
@@ -21655,7 +22004,7 @@ x-flows:
               bap_id: api.example-bap.com
               transaction_id: cf7bb367-c820-4bc9-9be8-f548e0bbf222
               message_id: 7b355323-11aa-4be9-9648-9628618b1157
-              version: 2.0.0
+              version: 2.1.0
               action: rating
               bap_uri: https://api.example-bap.com/beckn/
               ttl: PT30S
@@ -21710,7 +22059,7 @@ x-flows:
               bpp_uri: https://api.transit-solutions.com/beckn/
               transaction_id: 6743e9e2-4fb5-487c-92b7-13ba8018f176
               message_id: 639e79f5-5882-407b-94ba-50aaa0df195e
-              version: 2.0.0
+              version: 2.1.0
               action: on_rating
               ttl: PT30S
             error:
@@ -21775,7 +22124,7 @@ x-flows:
               bap_id: api.example-bap.com
               transaction_id: cf7bb367-c820-4bc9-9be8-f548e0bbf222
               message_id: 83fc2d6c-9d92-4b8a-a0bb-9e410d2b2a1e
-              version: 2.0.0
+              version: 2.1.0
               action: on_cancel
               bap_uri: https://api.example-bap.com/beckn/
               ttl: PT30S
@@ -21850,7 +22199,7 @@ x-flows:
               bap_id: api.example-bap.com
               transaction_id: cf7bb367-c820-4bc9-9be8-f548e0bbf222
               message_id: 6d287e01-59bc-4c6d-b0ab-e07649eae6b2
-              version: 2.0.0
+              version: 2.1.0
               action: on_status
               bap_uri: https://api.example-bap.com/beckn/
               ttl: PT30S
@@ -22098,7 +22447,10 @@ x-flows:
                               person along with a spare battery
                 fulfillments:
                   - id: F1
+                    rating: 4 | 900
                     type: VISIT
+                    time:
+                      label: ACTIVE
                     state:
                       descriptor:
                         code: NO_SHOW
@@ -22111,6 +22463,7 @@ x-flows:
                               https://api.unreserved-entry-pass.com/sites/additional-info
                             content_type: text/plain
                         time:
+                          label: PLANNED
                           timestamp: '2024-06-28T05:00:16.000Z'
                         authorization:
                           type: QR
@@ -22127,6 +22480,8 @@ x-flows:
                               https://api.unreserved-entry-pass.com/sites/additional-info
                             content_type: text/plain
                         time:
+                          label: PLANNED
+                          timestamp: '2024-06-28T05:00:16.000Z'
                           duration: PT2H
                       - type: CHECKPOINT
                         id: '3'
@@ -22137,6 +22492,8 @@ x-flows:
                               https://api.unreserved-entry-pass.com/sites/additional-info
                             content_type: text/plain
                         time:
+                          label: PLANNED
+                          timestamp: '2024-06-28T05:00:16.000Z'
                           duration: PT2H
                       - type: END
                         id: '4'
@@ -22147,6 +22504,8 @@ x-flows:
                               https://api.unreserved-entry-pass.com/sites/additional-info
                             content_type: text/plain
                         time:
+                          label: PLANNED
+                          timestamp: '2024-06-28T05:00:16.000Z'
                           duration: PT2H
                     agent:
                       organization:
@@ -22157,6 +22516,7 @@ x-flows:
                       category: SITE
                 provider:
                   id: P1
+                  rating: 4.5 | 5000
                   descriptor:
                     name: Unreserved Entry Pass
                     images:
@@ -22183,7 +22543,7 @@ x-flows:
                           - url: >-
                               https://api.unreserved-entry-pass.com/sites/images/location.png
                             size_type: md
-                      rating: '5'
+                      rating: 5 | 890
                       time:
                         - label: OPERATIONAL_HOURS
                           days: 1,2,3,4,5,6,7
@@ -22343,6 +22703,1216 @@ x-flows:
                         value: xxxxxxxxxxxxxx
                 created_at: '2024-06-26T04:53:26.000Z'
                 updated_at: '2024-06-26T04:53:26.000Z'
+  - summary: Unreserved Entry Pass - Rescheduling Flow
+    details:
+      - description: Detailed process of rescheduling an event with soft & confirm status.
+        mermaid: |-
+          sequenceDiagram
+            participant Buyer Platform (BAP)
+            participant Seller Platform (BPP)
+            Seller Platform (BPP)->>Buyer Platform (BAP):on_confirm
+            Buyer Platform (BAP)-->>Seller Platform (BPP): ACK
+            Buyer Platform (BAP)->>Seller Platform (BPP): update - with soft_update request
+            Seller Platform (BPP)-->>Buyer Platform (BAP):ACK
+            Seller Platform (BPP)->>Buyer Platform (BAP):on_update
+            Buyer Platform (BAP)-->>Seller Platform (BPP): ACK
+            Buyer Platform (BAP)->>Seller Platform (BPP): update - with confirm_update request
+            Seller Platform (BPP)-->>Buyer Platform (BAP):ACK
+            Seller Platform (BPP)->>Buyer Platform (BAP):on_update
+            Buyer Platform (BAP)-->>Seller Platform (BPP): ACK         
+    steps:
+      - summary: Provider confirms the request
+        api: on_confirm
+        details:
+          - description: >-
+              The provider has confirmed the request, but the buyer app received
+              the request after the TTL had expired.
+            mermaid: |-
+              sequenceDiagram
+                participant Buyer Platform (BAP)
+                participant Seller Platform (BPP)
+                rect rgb(191, 223, 255)
+                Seller Platform (BPP)->>Buyer Platform (BAP):on_confirm
+                Buyer Platform (BAP)-->>Seller Platform (BPP): NACK 
+                end
+                Buyer Platform (BAP)->>Seller Platform (BPP): status
+                Seller Platform (BPP)-->>Buyer Platform (BAP):ACK
+                Seller Platform (BPP)->>Buyer Platform (BAP):on_status
+                Buyer Platform (BAP)-->>Seller Platform (BPP): ACK   
+        reference: if any
+        example:
+          summary: Return confirmed ticket order with payment confirmation
+          value: *ref_26
+      - summary: Buyer app requests to reschedule the ticket(Optional)
+        api: update
+        details:
+          - description: Buyer app requests for rescheduling of ticket.
+            mermaid: |-
+              sequenceDiagram
+                participant Buyer Platform (BAP)
+                participant Seller Platform (BPP)
+                rect rgb(191, 223, 255)
+                Buyer Platform (BAP)->>Seller Platform (BPP): update - with soft_update request
+                Seller Platform (BPP)-->>Buyer Platform (BAP):ACK
+                end
+                Seller Platform (BPP)->>Buyer Platform (BAP):on_update
+                Buyer Platform (BAP)-->>Seller Platform (BPP): ACK
+        reference: if any
+        example:
+          summary: Reschedule ticket booking
+          value:
+            context:
+              location:
+                country:
+                  code: IND
+                city:
+                  code: std:011
+              domain: ONDC:TRV14
+              timestamp: '2024-06-26T04:53:26.000Z'
+              bap_id: api.example-bap.com
+              transaction_id: cf7bb367-c820-4bc9-9be8-f548e0bbf222
+              message_id: d31b28c8-5a38-4d0c-95c1-fb23b30c3d15
+              version: 2.1.0
+              action: update
+              bap_uri: https://api.example-bap.com/beckn/
+              ttl: PT30S
+              bpp_id: api.unreserved-entry-pass.com
+              bpp_uri: https://api.unreserved-entry-pass.com/beckn/
+            message:
+              update_target: order.fulfillments
+              order:
+                id: '01'
+                status: SOFT_UPDATE
+                fulfillments:
+                  - id: F1
+                    stops:
+                      - type: START
+                        time:
+                          timestamp: '2024-06-29T05:00:16.000Z'
+      - summary: Provider accepts/appends the terms of rescheduling(Optional)
+        api: on_update
+        details:
+          - description: >-
+              Provider accepts the terms of order and appends its own terms and
+              provides with latest order update.
+            mermaid: |-
+              sequenceDiagram
+                participant Buyer Platform (BAP)
+                participant Seller Platform (BPP)
+                Buyer Platform (BAP)->>Seller Platform (BPP): update - with soft_update request
+                Seller Platform (BPP)-->>Buyer Platform (BAP):ACK
+                rect rgb(191, 223, 255)
+                Seller Platform (BPP)->>Buyer Platform (BAP):on_update
+                Buyer Platform (BAP)-->>Seller Platform (BPP): ACK
+                end
+        reference: if any
+        example:
+          summary: Reschedule ticket booking
+          value:
+            context:
+              location:
+                country:
+                  code: IND
+                city:
+                  code: std:011
+              domain: ONDC:TRV14
+              timestamp: '2024-06-26T04:53:26.000Z'
+              bap_id: api.example-bap.com
+              transaction_id: cf7bb367-c820-4bc9-9be8-f548e0bbf222
+              message_id: d31b28c8-5a38-4d0c-95c1-fb23b30c3d15
+              version: 2.1.0
+              action: on_update
+              bap_uri: https://api.example-bap.com/beckn/
+              ttl: PT30S
+              bpp_id: api.unreserved-entry-pass.com
+              bpp_uri: https://api.unreserved-entry-pass.com/beckn/
+            message:
+              order:
+                id: '01'
+                status: SOFT_UPDATE
+                items:
+                  - id: I0
+                    descriptor:
+                      name: Parent Item for Culture & Heritage
+                      code: ABSTRACT
+                      short_desc: Ticket for Qutab Minar
+                      long_desc: This ticket grants entry to the Qutab Minar.
+                      images:
+                        - url: >-
+                            https://api.unreserved-entry-pass.com/sites/default/files/event/logo/event_logo_2.png
+                          size_type: xs
+                    location_ids:
+                      - L1
+                    category_ids:
+                      - C2
+                    time:
+                      label: VALIDITY
+                      duration: P2D
+                    fulfillment_ids:
+                      - F1
+                    tags:
+                      - descriptor:
+                          code: INCLUSIONS
+                        list:
+                          - value: water
+                      - descriptor:
+                          code: EXCLUSIONS
+                        list:
+                          - value: out side food
+                          - value: photography
+                      - descriptor:
+                          code: INFO
+                          name: Info
+                        display: false
+                        list:
+                          - descriptor:
+                              code: TNC_LINK
+                              name: Terms & Conditions
+                            value: https://api.unreserved-entry-pass/beckn/tnc.html
+                          - descriptor:
+                              name: What to pack
+                            value: >-
+                              Expect the weather to be very cold, so pack winter
+                              clothes. Trekking shoes are a must, without a
+                              trekking shoe, you will not be allowed to
+                              participate in the trek. Also, carry 2 torches per
+                              person along with a spare battery
+                  - id: I1
+                    descriptor:
+                      name: Adult-Ticket Culture & Heritage Item
+                      code: ENTRY_PASS
+                      short_desc: Ticket for Qutab Minar
+                      long_desc: This ticket grants entry to the Qutab Minar.
+                      images:
+                        - url: >-
+                            https://api.unreserved-entry-pass.com/sites/default/files/event/logo/event_logo_2.png
+                          size_type: xs
+                    parent_item_id: I0
+                    location_ids:
+                      - L1
+                    category_ids:
+                      - C2
+                    price:
+                      currency: INR
+                      value: '350'
+                    quantity:
+                      selected:
+                        count: 1
+                    margin:
+                      selected:
+                        measure:
+                          value: '10'
+                          unit: INR
+                    time:
+                      label: VALIDITY
+                      duration: P2D
+                    fulfillment_ids:
+                      - F1
+                    add_ons:
+                      - id: A1
+                        descriptor:
+                          name: Audio Assistance
+                        quantity:
+                          selected:
+                            count: 1
+                        price:
+                          value: '100'
+                          currency: INR
+                    tags:
+                      - descriptor:
+                          code: FARE_POLICY
+                        list:
+                          - descriptor:
+                              code: MIN_AGE
+                            value: '1'
+                          - descriptor:
+                              code: MAX_AGE
+                            value: '70'
+                          - descriptor:
+                              code: GENDER
+                            value: MALE
+                          - descriptor:
+                              code: NATIONALITY
+                            value: INDIAN
+                          - descriptor:
+                              code: ADDITIONAL_DETAILS_REQUIRED
+                            value: 'TRUE'
+                      - descriptor:
+                          code: INFO
+                          name: Info
+                        display: false
+                        list:
+                          - descriptor:
+                              code: TNC_LINK
+                              name: Terms & Conditions
+                            value: https://api.unreserved-entry-pass/beckn/tnc.html
+                          - descriptor:
+                              name: What to pack
+                            value: >-
+                              Expect the weather to be very cold, so pack winter
+                              clothes. Trekking shoes are a must, without a
+                              trekking shoe, you will not be allowed to
+                              participate in the trek. Also, carry 2 torches per
+                              person along with a spare battery
+                  - id: I2
+                    descriptor:
+                      name: Child-Ticket Culture & Heritage Item
+                      code: ENTRY_PASS
+                      short_desc: Ticket for Qutab Minar
+                      long_desc: This ticket grants entry to the Qutab Minar.
+                      images:
+                        - url: >-
+                            https://api.unreserved-entry-pass.com/sites/default/files/event/logo/event_logo_2.png
+                          size_type: xs
+                    parent_item_id: I0
+                    location_ids:
+                      - L1
+                    category_ids:
+                      - C2
+                    price:
+                      currency: INR
+                      value: '150'
+                    quantity:
+                      selected:
+                        count: 1
+                    margin:
+                      selected:
+                        measure:
+                          value: '10'
+                          unit: INR
+                    time:
+                      label: VALIDITY
+                      duration: P2D
+                    fulfillment_ids:
+                      - F1
+                    add_ons:
+                      - id: A1
+                        descriptor:
+                          name: Audio Assistance
+                        quantity:
+                          selected:
+                            count: 1
+                        price:
+                          value: '100'
+                          currency: INR
+                    tags:
+                      - descriptor:
+                          code: FARE_POLICY
+                        list:
+                          - descriptor:
+                              code: MIN_AGE
+                            value: '1'
+                          - descriptor:
+                              code: MAX_AGE
+                            value: '70'
+                          - descriptor:
+                              code: GENDER
+                            value: MALE
+                          - descriptor:
+                              code: NATIONALITY
+                            value: INDIAN
+                          - descriptor:
+                              code: ADDITIONAL_DETAILS_REQUIRED
+                            value: 'TRUE'
+                      - descriptor:
+                          code: INFO
+                          name: Info
+                        display: false
+                        list:
+                          - descriptor:
+                              code: TNC_LINK
+                              name: Terms & Conditions
+                            value: https://api.unreserved-entry-pass/beckn/tnc.html
+                          - descriptor:
+                              name: What to pack
+                            value: >-
+                              Expect the weather to be very cold, so pack winter
+                              clothes. Trekking shoes are a must, without a
+                              trekking shoe, you will not be allowed to
+                              participate in the trek. Also, carry 2 torches per
+                              person along with a spare battery
+                  - id: I5
+                    location_ids:
+                      - L1
+                    descriptor:
+                      name: Add on item
+                      code: ADD_ON
+                      images:
+                        - url: >-
+                            https://api.unreserved-entry-pass.com/sites/default/files/event/logo/event_logo_2.png
+                          size_type: xs
+                    parent_item_id: I0
+                    price:
+                      currency: INR
+                      value: '100'
+                    quantity:
+                      selected:
+                        count: 1
+                    tags:
+                      - descriptor:
+                          code: INFO
+                          name: Info
+                        display: false
+                        list:
+                          - descriptor:
+                              code: TNC_LINK
+                              name: Terms & Conditions
+                            value: https://api.unreserved-entry-pass/beckn/tnc.html
+                          - descriptor:
+                              name: What to pack
+                            value: >-
+                              Expect the weather to be very cold, so pack winter
+                              clothes. Trekking shoes are a must, without a
+                              trekking shoe, you will not be allowed to
+                              participate in the trek. Also, carry 2 torches per
+                              person along with a spare battery
+                fulfillments:
+                  - id: F1
+                    rating: 4 | 900
+                    type: VISIT
+                    time:
+                      label: ACTIVE
+                    state:
+                      descriptor:
+                        code: CONFIRMED
+                    stops:
+                      - type: START
+                        id: '1'
+                        instructions:
+                          additional_desc:
+                            url: >-
+                              https://api.unreserved-entry-pass.com/sites/additional-info
+                            content_type: text/plain
+                        time:
+                          label: PLANNED
+                          timestamp: '2024-06-29T05:00:16.000Z'
+                        authorization:
+                          type: QR
+                          token: >-
+                            iVBORw0KGgoAAAANSUhEUgAAAH0AAAB9AQAAAACn+1GIAAAApklEQVR4Xu2UMQ4EMQgD/QP+/0vK6zjsvayUMmavWxQpMAUBkwS12wcveAAkgNSCD3rR5Lkgoai3GUCMgWqbAEYR3HxAkZlzU/0MyBisYRsgI1ERFfcpBpA+ze6k56Cj7KTdXNigFWZvSOpsgqLfd18i2aAukXh9TXBNmdWt5gzA/oqzWkkN8HtA7G8CNOwYAiZt3wZixUfkA32OHNQq7Bxs9oI/gC/9fV8AVCkPjQAAAABJRU5ErkJggg==
+                          valid_to: '2024-06-30T05:00:16.000Z'
+                          status: UNCLAIMED
+                      - type: CHECKPOINT
+                        id: '2'
+                        parent_stop_id: '1'
+                        instructions:
+                          additional_desc:
+                            url: >-
+                              https://api.unreserved-entry-pass.com/sites/additional-info
+                            content_type: text/plain
+                        time:
+                          label: PLANNED
+                          timestamp: '2024-06-29T05:00:16.000Z'
+                          duration: PT2H
+                      - type: CHECKPOINT
+                        id: '3'
+                        parent_stop_id: '2'
+                        instructions:
+                          additional_desc:
+                            url: >-
+                              https://api.unreserved-entry-pass.com/sites/additional-info
+                            content_type: text/plain
+                        time:
+                          label: PLANNED
+                          timestamp: '2024-06-29T05:00:16.000Z'
+                          duration: PT2H
+                      - type: END
+                        id: '4'
+                        parent_stop_id: '3'
+                        instructions:
+                          additional_desc:
+                            url: >-
+                              https://api.unreserved-entry-pass.com/sites/additional-info
+                            content_type: text/plain
+                        time:
+                          label: PLANNED
+                          timestamp: '2024-06-29T05:00:16.000Z'
+                          duration: PT2H
+                    agent:
+                      organization:
+                        contact:
+                          phone: +91-9999999999
+                          email: john.doe@example.com
+                    vehicle:
+                      category: SITE
+                provider:
+                  id: P1
+                  rating: 4.5 | 5000
+                  descriptor:
+                    name: Unreserved Entry Pass
+                    images:
+                      - url: >-
+                          https://api.unreserved-entry-pass.com/sites/default/files/event/logo/event_logo_2.png
+                        size_type: xs
+                  locations:
+                    - id: L1
+                      gps: 28.524596, 77.185577
+                      city:
+                        code: std:011
+                      descriptor:
+                        name: Qutab Minar
+                        short_desc: >-
+                          Seth Sarai, Mehrauli, New Delhi, Delhi. The Qutb
+                          Minar, also spelled Qutub Minar and Qutab Minar, is a
+                          minaret and "victory tower" that forms part of the
+                          Qutb complex
+                        additional_desc:
+                          url: >-
+                            https://api.unreserved-entry-pass.com/sites/additional-info
+                          content_type: text/plain
+                        images:
+                          - url: >-
+                              https://api.unreserved-entry-pass.com/sites/images/location.png
+                            size_type: md
+                      rating: 5 | 890
+                      time:
+                        - label: OPERATIONAL_HOURS
+                          days: 1,2,3,4,5,6,7
+                          schedule:
+                            holidays:
+                              - '2026-01-26T00:00:00.000Z'
+                              - '2026-08-15T00:00:00.000Z'
+                          range:
+                            start: '2026-01-26T09:00:00Z'
+                            end: '2026-01-26T11:00:00Z'
+                cancellation_terms:
+                  - cancellation_fee:
+                      percentage: '10'
+                    fulfillment_state:
+                      descriptor:
+                        code: CONFIRMED
+                    cancel_by:
+                      label: DURATION
+                      duration: PT1H30M
+                    cancellation_eligible: true
+                  - external_ref:
+                      mimetype: text/html
+                      url: https://api.unreserved-entry-pass.com/beckn/tnc.html
+                    cancellation_eligible: true
+                replacement_terms:
+                  - external_ref:
+                      mimetype: text/html
+                      url: >-
+                        https://api.unreserved-entry-pass.com/beckn/replacement.html
+                billing:
+                  name: John Doe
+                  email: john.doe@example.com
+                  phone: +91-9897867564
+                quote:
+                  breakup:
+                    - title: BASE_PRICE
+                      item:
+                        id: I1
+                        price:
+                          currency: INR
+                          value: '350'
+                        quantity:
+                          selected:
+                            count: 1
+                      price:
+                        currency: INR
+                        value: '350'
+                    - title: BASE_PRICE
+                      item:
+                        id: I2
+                        price:
+                          currency: INR
+                          value: '150'
+                        quantity:
+                          selected:
+                            count: 1
+                      price:
+                        currency: INR
+                        value: '150'
+                    - title: TAX
+                      price:
+                        currency: INR
+                        value: '0'
+                    - title: ADD_ONS
+                      item:
+                        id: I1
+                        add_ons:
+                          - id: A1
+                      price:
+                        currency: INR
+                        value: '100'
+                    - title: ADD_ONS
+                      item:
+                        id: I2
+                        add_ons:
+                          - id: A1
+                      price:
+                        currency: INR
+                        value: '100'
+                    - title: ADD_ONS
+                      item:
+                        id: I5
+                      price:
+                        currency: INR
+                        value: '100'
+                    - title: CONVENIENCE_FEE
+                      price:
+                        currency: INR
+                        value: '0'
+                    - title: REPLACEMENT_CHARGES
+                      price:
+                        currency: INR
+                        value: '0'
+                  price:
+                    currency: INR
+                    value: '800'
+                payments:
+                  - id: PA1
+                    collected_by: BAP
+                    status: PAID
+                    type: PRE_ORDER
+                    params:
+                      transaction_id: 61b4be7e-d85c-456a-99e5-ce3d83be135d
+                      amount: '800'
+                      currency: INR
+                tags:
+                  - descriptor:
+                      code: BAP_TERMS
+                      name: BAP Terms of Engagement
+                    display: false
+                    list:
+                      - descriptor:
+                          code: BUYER_FINDER_FEES_PERCENTAGE
+                        value: '1'
+                      - descriptor:
+                          code: BUYER_FINDER_FEES_TYPE
+                        value: percent
+                      - descriptor:
+                          code: STATIC_TERMS
+                        value: https://api.example-bap.com/booking/terms
+                      - descriptor:
+                          code: SETTLEMENT_BASIS
+                        value: INVOICE_RECEIPT
+                      - descriptor:
+                          code: SETTLEMENT_WINDOW
+                        value: P30D
+                  - descriptor:
+                      code: BPP_TERMS
+                      name: BPP Terms of Engagement
+                    display: false
+                    list:
+                      - descriptor:
+                          code: BUYER_FINDER_FEES_PERCENTAGE
+                        value: '1'
+                      - descriptor:
+                          code: BUYER_FINDER_FEES_TYPE
+                        value: percent
+                      - descriptor:
+                          code: STATIC_TERMS
+                        value: https://api.example-bap.com/booking/terms
+                      - descriptor:
+                          code: MANDATORY_ARBITRATION
+                        value: 'true'
+                      - descriptor:
+                          code: COURT_JURISDICTION
+                        value: New Delhi
+                      - descriptor:
+                          code: DELAY_INTEREST
+                        value: 2.5 %
+                      - descriptor:
+                          code: SETTLEMENT_AMOUNT
+                        value: 7 INR
+                      - descriptor:
+                          code: SETTLEMENT_TYPE
+                        value: upi
+                      - descriptor:
+                          code: SETTLEMENT_BANK_CODE
+                        value: XXXXXXXX
+                      - descriptor:
+                          code: SETTLEMENT_BANK_ACCOUNT_NUMBER
+                        value: xxxxxxxxxxxxxx
+                created_at: '2024-06-26T04:53:26.000Z'
+                updated_at: '2024-06-26T04:53:26.000Z'
+      - summary: Buyer app confirms the reschedule request for ticket
+        api: update
+        details:
+          - description: Buyer app gives the confirmation to reschedule the ticket.
+            mermaid: |-
+              sequenceDiagram
+                participant Buyer Platform (BAP)
+                participant Seller Platform (BPP)
+                rect rgb(191, 223, 255)
+                Buyer Platform (BAP)->>Seller Platform (BPP): update - with confirm_update request
+                Seller Platform (BPP)-->>Buyer Platform (BAP):ACK
+                end
+                Seller Platform (BPP)->>Buyer Platform (BAP):on_update
+                Buyer Platform (BAP)-->>Seller Platform (BPP): ACK
+        reference: if any
+        example:
+          summary: Reschedule ticket booking
+          value:
+            context:
+              location:
+                country:
+                  code: IND
+                city:
+                  code: std:011
+              domain: ONDC:TRV14
+              timestamp: '2024-06-26T04:53:26.000Z'
+              bap_id: api.example-bap.com
+              transaction_id: 51e35319-df6d-47bc-855c-7c3a94956587
+              message_id: 191dda75-aefc-4411-b003-67c7d7f11675
+              version: 2.1.0
+              action: update
+              bap_uri: https://api.example-bap.com/beckn/
+              ttl: PT30S
+              bpp_id: api.unreserved-entry-pass.com
+              bpp_uri: https://api.unreserved-entry-pass.com/beckn/
+            message:
+              update_target: order.fulfillments
+              order:
+                id: '01'
+                status: CONFIRM_UPDATE
+                fulfillments:
+                  - id: F1
+                    stops:
+                      - type: START
+                        time:
+                          timestamp: '2024-06-29T05:00:16.000Z'
+      - summary: Provider accepts the terms of rescheduling
+        api: on_update
+        details:
+          - description: >-
+              Provider accepts the terms of order and provides with latest order
+              update.
+            mermaid: |-
+              sequenceDiagram
+                participant Buyer Platform (BAP)
+                participant Seller Platform (BPP)
+                Buyer Platform (BAP)->>Seller Platform (BPP): update - with confirm_update request
+                Seller Platform (BPP)-->>Buyer Platform (BAP):ACK
+                rect rgb(191, 223, 255)
+                Seller Platform (BPP)->>Buyer Platform (BAP):on_update
+                Buyer Platform (BAP)-->>Seller Platform (BPP): ACK
+                end 
+        reference: if any
+        example:
+          summary: Reschedule ticket booking
+          value:
+            context:
+              location:
+                country:
+                  code: IND
+                city:
+                  code: std:011
+              domain: ONDC:TRV14
+              timestamp: '2024-06-26T04:53:26.000Z'
+              bap_id: api.example-bap.com
+              transaction_id: cf7bb367-c820-4bc9-9be8-f548e0bbf222
+              message_id: 191dda75-aefc-4411-b003-67c7d7f11675
+              version: 2.1.0
+              action: on_update
+              bap_uri: https://api.example-bap.com/beckn/
+              ttl: PT30S
+              bpp_id: api.unreserved-entry-pass.com
+              bpp_uri: https://api.unreserved-entry-pass.com/beckn/
+            message:
+              order:
+                id: '01'
+                status: UPDATED
+                items:
+                  - id: I0
+                    descriptor:
+                      name: Parent Item for Culture & Heritage
+                      code: ABSTRACT
+                      short_desc: Ticket for Qutab Minar
+                      long_desc: This ticket grants entry to the Qutab Minar.
+                      images:
+                        - url: >-
+                            https://api.unreserved-entry-pass.com/sites/default/files/event/logo/event_logo_2.png
+                          size_type: xs
+                    location_ids:
+                      - L1
+                    category_ids:
+                      - C2
+                    time:
+                      label: VALIDITY
+                      duration: P2D
+                    fulfillment_ids:
+                      - F1
+                    tags:
+                      - descriptor:
+                          code: INCLUSIONS
+                        list:
+                          - value: water
+                      - descriptor:
+                          code: EXCLUSIONS
+                        list:
+                          - value: out side food
+                          - value: photography
+                      - descriptor:
+                          code: INFO
+                          name: Info
+                        display: false
+                        list:
+                          - descriptor:
+                              code: TNC_LINK
+                              name: Terms & Conditions
+                            value: https://api.unreserved-entry-pass/beckn/tnc.html
+                          - descriptor:
+                              name: What to pack
+                            value: >-
+                              Expect the weather to be very cold, so pack winter
+                              clothes. Trekking shoes are a must, without a
+                              trekking shoe, you will not be allowed to
+                              participate in the trek. Also, carry 2 torches per
+                              person along with a spare battery
+                  - id: I1
+                    descriptor:
+                      name: Adult-Ticket Culture & Heritage Item
+                      code: ENTRY_PASS
+                      short_desc: Ticket for Qutab Minar
+                      long_desc: This ticket grants entry to the Qutab Minar.
+                      images:
+                        - url: >-
+                            https://api.unreserved-entry-pass.com/sites/default/files/event/logo/event_logo_2.png
+                          size_type: xs
+                    parent_item_id: I0
+                    location_ids:
+                      - L1
+                    category_ids:
+                      - C2
+                    price:
+                      currency: INR
+                      value: '350'
+                    quantity:
+                      selected:
+                        count: 1
+                    margin:
+                      selected:
+                        measure:
+                          value: '10'
+                          unit: INR
+                    time:
+                      label: VALIDITY
+                      duration: P2D
+                    fulfillment_ids:
+                      - F1
+                    add_ons:
+                      - id: A1
+                        descriptor:
+                          name: Audio Assistance
+                        quantity:
+                          selected:
+                            count: 1
+                        price:
+                          value: '100'
+                          currency: INR
+                    tags:
+                      - descriptor:
+                          code: FARE_POLICY
+                        list:
+                          - descriptor:
+                              code: MIN_AGE
+                            value: '1'
+                          - descriptor:
+                              code: MAX_AGE
+                            value: '70'
+                          - descriptor:
+                              code: GENDER
+                            value: MALE
+                          - descriptor:
+                              code: NATIONALITY
+                            value: INDIAN
+                          - descriptor:
+                              code: ADDITIONAL_DETAILS_REQUIRED
+                            value: 'TRUE'
+                      - descriptor:
+                          code: INFO
+                          name: Info
+                        display: false
+                        list:
+                          - descriptor:
+                              code: TNC_LINK
+                              name: Terms & Conditions
+                            value: https://api.unreserved-entry-pass/beckn/tnc.html
+                          - descriptor:
+                              name: What to pack
+                            value: >-
+                              Expect the weather to be very cold, so pack winter
+                              clothes. Trekking shoes are a must, without a
+                              trekking shoe, you will not be allowed to
+                              participate in the trek. Also, carry 2 torches per
+                              person along with a spare battery
+                  - id: I2
+                    descriptor:
+                      name: Child-Ticket Culture & Heritage Item
+                      code: ENTRY_PASS
+                      short_desc: Ticket for Qutab Minar
+                      long_desc: This ticket grants entry to the Qutab Minar.
+                      images:
+                        - url: >-
+                            https://api.unreserved-entry-pass.com/sites/default/files/event/logo/event_logo_2.png
+                          size_type: xs
+                    parent_item_id: I0
+                    location_ids:
+                      - L1
+                    category_ids:
+                      - C2
+                    price:
+                      currency: INR
+                      value: '150'
+                    quantity:
+                      selected:
+                        count: 1
+                    margin:
+                      selected:
+                        measure:
+                          value: '10'
+                          unit: INR
+                    time:
+                      label: VALIDITY
+                      duration: P2D
+                    fulfillment_ids:
+                      - F1
+                    add_ons:
+                      - id: A1
+                        descriptor:
+                          name: Audio Assistance
+                        quantity:
+                          selected:
+                            count: 1
+                        price:
+                          value: '100'
+                          currency: INR
+                    tags:
+                      - descriptor:
+                          code: FARE_POLICY
+                        list:
+                          - descriptor:
+                              code: MIN_AGE
+                            value: '1'
+                          - descriptor:
+                              code: MAX_AGE
+                            value: '70'
+                          - descriptor:
+                              code: GENDER
+                            value: MALE
+                          - descriptor:
+                              code: NATIONALITY
+                            value: INDIAN
+                          - descriptor:
+                              code: ADDITIONAL_DETAILS_REQUIRED
+                            value: 'TRUE'
+                      - descriptor:
+                          code: INFO
+                          name: Info
+                        display: false
+                        list:
+                          - descriptor:
+                              code: TNC_LINK
+                              name: Terms & Conditions
+                            value: https://api.unreserved-entry-pass/beckn/tnc.html
+                          - descriptor:
+                              name: What to pack
+                            value: >-
+                              Expect the weather to be very cold, so pack winter
+                              clothes. Trekking shoes are a must, without a
+                              trekking shoe, you will not be allowed to
+                              participate in the trek. Also, carry 2 torches per
+                              person along with a spare battery
+                  - id: I5
+                    location_ids:
+                      - L1
+                    descriptor:
+                      name: Add on item
+                      code: ADD_ON
+                      images:
+                        - url: >-
+                            https://api.unreserved-entry-pass.com/sites/default/files/event/logo/event_logo_2.png
+                          size_type: xs
+                    parent_item_id: I0
+                    price:
+                      currency: INR
+                      value: '100'
+                    quantity:
+                      selected:
+                        count: 1
+                    tags:
+                      - descriptor:
+                          code: INFO
+                          name: Info
+                        display: false
+                        list:
+                          - descriptor:
+                              code: TNC_LINK
+                              name: Terms & Conditions
+                            value: https://api.unreserved-entry-pass/beckn/tnc.html
+                          - descriptor:
+                              name: What to pack
+                            value: >-
+                              Expect the weather to be very cold, so pack winter
+                              clothes. Trekking shoes are a must, without a
+                              trekking shoe, you will not be allowed to
+                              participate in the trek. Also, carry 2 torches per
+                              person along with a spare battery
+                fulfillments:
+                  - id: F1
+                    rating: 4 | 900
+                    type: VISIT
+                    time:
+                      label: ACTIVE
+                    state:
+                      descriptor:
+                        code: CONFIRMED
+                    stops:
+                      - type: START
+                        id: '1'
+                        instructions:
+                          additional_desc:
+                            url: >-
+                              https://api.unreserved-entry-pass.com/sites/additional-info
+                            content_type: text/plain
+                        time:
+                          label: PLANNED
+                          timestamp: '2024-06-29T05:00:16.000Z'
+                        authorization:
+                          type: QR
+                          token: >-
+                            iVBORw0KGgoAAAANSUhEUgAAAH0AAAB9AQAAAACn+1GIAAAApklEQVR4Xu2UMQ4EMQgD/QP+/0vK6zjsvayUMmavWxQpMAUBkwS12wcveAAkgNSCD3rR5Lkgoai3GUCMgWqbAEYR3HxAkZlzU/0MyBisYRsgI1ERFfcpBpA+ze6k56Cj7KTdXNigFWZvSOpsgqLfd18i2aAukXh9TXBNmdWt5gzA/oqzWkkN8HtA7G8CNOwYAiZt3wZixUfkA32OHNQq7Bxs9oI/gC/9fV8AVCkPjQAAAABJRU5ErkJggg==
+                          valid_to: '2024-06-29T05:00:16.000Z'
+                          status: UNCLAIMED
+                      - type: CHECKPOINT
+                        id: '2'
+                        parent_stop_id: '1'
+                        instructions:
+                          additional_desc:
+                            url: >-
+                              https://api.unreserved-entry-pass.com/sites/additional-info
+                            content_type: text/plain
+                        time:
+                          label: PLANNED
+                          timestamp: '2024-06-29T05:00:16.000Z'
+                          duration: PT2H
+                      - type: CHECKPOINT
+                        id: '3'
+                        parent_stop_id: '2'
+                        instructions:
+                          additional_desc:
+                            url: >-
+                              https://api.unreserved-entry-pass.com/sites/additional-info
+                            content_type: text/plain
+                        time:
+                          label: PLANNED
+                          timestamp: '2024-06-29T05:00:16.000Z'
+                          duration: PT2H
+                      - type: END
+                        id: '4'
+                        parent_stop_id: '3'
+                        instructions:
+                          additional_desc:
+                            url: >-
+                              https://api.unreserved-entry-pass.com/sites/additional-info
+                            content_type: text/plain
+                        time:
+                          label: PLANNED
+                          timestamp: '2024-06-29T05:00:16.000Z'
+                          duration: PT2H
+                    agent:
+                      organization:
+                        contact:
+                          phone: +91-9999999999
+                          email: john.doe@example.com
+                    vehicle:
+                      category: SITE
+                provider:
+                  id: P1
+                  rating: 4.5 | 5000
+                  descriptor:
+                    name: Unreserved Entry Pass
+                    images:
+                      - url: >-
+                          https://api.unreserved-entry-pass.com/sites/default/files/event/logo/event_logo_2.png
+                        size_type: xs
+                  locations:
+                    - id: L1
+                      gps: 28.524596, 77.185577
+                      city:
+                        code: std:011
+                      descriptor:
+                        name: Qutab Minar
+                        short_desc: >-
+                          Seth Sarai, Mehrauli, New Delhi, Delhi. The Qutb
+                          Minar, also spelled Qutub Minar and Qutab Minar, is a
+                          minaret and "victory tower" that forms part of the
+                          Qutb complex
+                        additional_desc:
+                          url: >-
+                            https://api.unreserved-entry-pass.com/sites/additional-info
+                          content_type: text/plain
+                        images:
+                          - url: >-
+                              https://api.unreserved-entry-pass.com/sites/images/location.png
+                            size_type: md
+                      rating: 5 | 890
+                      time:
+                        - label: OPERATIONAL_HOURS
+                          days: 1,2,3,4,5,6,7
+                          schedule:
+                            holidays:
+                              - '2026-01-26T00:00:00.000Z'
+                              - '2026-08-15T00:00:00.000Z'
+                          range:
+                            start: '2026-01-26T09:00:00Z'
+                            end: '2026-01-26T11:00:00Z'
+                cancellation_terms:
+                  - cancellation_fee:
+                      percentage: '10'
+                    fulfillment_state:
+                      descriptor:
+                        code: CONFIRMED
+                    cancel_by:
+                      label: DURATION
+                      duration: PT1H30M
+                    cancellation_eligible: true
+                  - external_ref:
+                      mimetype: text/html
+                      url: https://api.unreserved-entry-pass.com/beckn/tnc.html
+                    cancellation_eligible: true
+                replacement_terms:
+                  - external_ref:
+                      mimetype: text/html
+                      url: >-
+                        https://api.unreserved-entry-pass.com/beckn/replacement.html
+                billing:
+                  name: John Doe
+                  email: john.doe@example.com
+                  phone: +91-9897867564
+                quote:
+                  breakup:
+                    - title: BASE_PRICE
+                      item:
+                        id: I1
+                        price:
+                          currency: INR
+                          value: '350'
+                        quantity:
+                          selected:
+                            count: 1
+                      price:
+                        currency: INR
+                        value: '350'
+                    - title: BASE_PRICE
+                      item:
+                        id: I2
+                        price:
+                          currency: INR
+                          value: '150'
+                        quantity:
+                          selected:
+                            count: 1
+                      price:
+                        currency: INR
+                        value: '150'
+                    - title: TAX
+                      price:
+                        currency: INR
+                        value: '0'
+                    - title: ADD_ONS
+                      item:
+                        id: I1
+                        add_ons:
+                          - id: A1
+                      price:
+                        currency: INR
+                        value: '100'
+                    - title: ADD_ONS
+                      item:
+                        id: I2
+                        add_ons:
+                          - id: A1
+                      price:
+                        currency: INR
+                        value: '100'
+                    - title: ADD_ONS
+                      item:
+                        id: I5
+                      price:
+                        currency: INR
+                        value: '100'
+                    - title: CONVENIENCE_FEE
+                      price:
+                        currency: INR
+                        value: '0'
+                    - title: REPLACEMENT_CHARGES
+                      price:
+                        currency: INR
+                        value: '0'
+                  price:
+                    currency: INR
+                    value: '800'
+                payments:
+                  - id: PA1
+                    collected_by: BAP
+                    status: PAID
+                    type: PRE_ORDER
+                    params:
+                      transaction_id: 61b4be7e-d85c-456a-99e5-ce3d83be135d
+                      amount: '800'
+                      currency: INR
+                tags:
+                  - descriptor:
+                      code: BAP_TERMS
+                      name: BAP Terms of Engagement
+                    display: false
+                    list:
+                      - descriptor:
+                          code: BUYER_FINDER_FEES_PERCENTAGE
+                        value: '1'
+                      - descriptor:
+                          code: BUYER_FINDER_FEES_TYPE
+                        value: percent
+                      - descriptor:
+                          code: STATIC_TERMS
+                        value: https://api.example-bap.com/booking/terms
+                      - descriptor:
+                          code: SETTLEMENT_BASIS
+                        value: INVOICE_RECEIPT
+                      - descriptor:
+                          code: SETTLEMENT_WINDOW
+                        value: P30D
+                  - descriptor:
+                      code: BPP_TERMS
+                      name: BPP Terms of Engagement
+                    display: false
+                    list:
+                      - descriptor:
+                          code: BUYER_FINDER_FEES_PERCENTAGE
+                        value: '1'
+                      - descriptor:
+                          code: BUYER_FINDER_FEES_TYPE
+                        value: percent
+                      - descriptor:
+                          code: STATIC_TERMS
+                        value: https://api.example-bap.com/booking/terms
+                      - descriptor:
+                          code: MANDATORY_ARBITRATION
+                        value: 'true'
+                      - descriptor:
+                          code: COURT_JURISDICTION
+                        value: New Delhi
+                      - descriptor:
+                          code: DELAY_INTEREST
+                        value: 2.5 %
+                      - descriptor:
+                          code: SETTLEMENT_AMOUNT
+                        value: 7 INR
+                      - descriptor:
+                          code: SETTLEMENT_TYPE
+                        value: upi
+                      - descriptor:
+                          code: SETTLEMENT_BANK_CODE
+                        value: XXXXXXXX
+                      - descriptor:
+                          code: SETTLEMENT_BANK_ACCOUNT_NUMBER
+                        value: xxxxxxxxxxxxxx
+                created_at: '2024-06-26T04:53:26.000Z'
+                updated_at: '2024-06-26T04:53:26.000Z'
 x-examples:
   unreserved-entry-pass:
     summary: Unreserved Entry Pass Use Case Specification
@@ -22366,7 +23936,7 @@ x-examples:
                 bap_id: api.example-bap.com
                 transaction_id: cf7bb367-c820-4bc9-9be8-f548e0bbf222
                 message_id: 3cc45230-9250-4ef5-9100-6f5ba980d7d2
-                version: 2.0.0
+                version: 2.1.0
                 action: search
                 bap_uri: https://api.example-bap.com/beckn/
                 ttl: PT30S
@@ -22425,7 +23995,7 @@ x-examples:
                 bap_id: api.example-bap.com
                 transaction_id: cf7bb367-c820-4bc9-9be8-f548e0bbf222
                 message_id: 5fd86e70-3465-4759-ac6c-910ab16e2db9
-                version: 2.0.0
+                version: 2.1.0
                 action: search
                 bap_uri: https://api.example-bap.com/beckn/
                 ttl: PT30S
@@ -22599,7 +24169,7 @@ x-attributes:
             required: Mandatory
             type: integer
             owner: BAP
-            usage: 2.0.0
+            usage: 2.1.0
             description: >-
               Describes the version of transaction protocol being used by the
               sender.
@@ -22871,7 +24441,7 @@ x-attributes:
             required: Mandatory
             type: integer
             owner: BAP
-            usage: 2.0.0
+            usage: 2.1.0
             description: >-
               Describes the version of transaction protocol being used by the
               sender.
@@ -23803,7 +25373,7 @@ x-attributes:
             required: Mandatory
             type: integer
             owner: BAP
-            usage: 2.0.0
+            usage: 2.1.0
             description: >-
               Describes the version of transaction protocol being used by the
               sender.
@@ -24741,7 +26311,7 @@ x-attributes:
             required: Mandatory
             type: integer
             owner: BAP
-            usage: 2.0.0
+            usage: 2.1.0
             description: >-
               Describes the version of transaction protocol being used by the
               sender.
@@ -24963,7 +26533,7 @@ x-attributes:
             required: Mandatory
             type: integer
             owner: BAP
-            usage: 2.0.0
+            usage: 2.1.0
             description: >-
               Describes the version of transaction protocol being used by the
               sender.
@@ -25793,7 +27363,7 @@ x-attributes:
             required: Mandatory
             type: integer
             owner: BAP
-            usage: 2.0.0
+            usage: 2.1.0
             description: >-
               Describes the version of transaction protocol being used by the
               sender.
@@ -26103,7 +27673,7 @@ x-attributes:
             required: Mandatory
             type: integer
             owner: BAP
-            usage: 2.0.0
+            usage: 2.1.0
             description: >-
               Describes the version of transaction protocol being used by the
               sender.
@@ -27102,7 +28672,7 @@ x-attributes:
             required: Mandatory
             type: integer
             owner: BAP
-            usage: 2.0.0
+            usage: 2.1.0
             description: >-
               Describes the version of transaction protocol being used by the
               sender.
@@ -27504,7 +29074,7 @@ x-attributes:
             required: Mandatory
             type: integer
             owner: BAP
-            usage: 2.0.0
+            usage: 2.1.0
             description: >-
               Describes the version of transaction protocol being used by the
               sender.
@@ -28571,7 +30141,7 @@ x-attributes:
             required: Mandatory
             type: integer
             owner: BAP
-            usage: 2.0.0
+            usage: 2.1.0
             description: >-
               Describes the version of transaction protocol being used by the
               sender.
@@ -28695,7 +30265,7 @@ x-attributes:
             required: Mandatory
             type: integer
             owner: BAP
-            usage: 2.0.0
+            usage: 2.1.0
             description: >-
               Describes the version of transaction protocol being used by the
               sender.

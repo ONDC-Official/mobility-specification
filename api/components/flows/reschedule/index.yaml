@@ -1,0 +1,131 @@
+summary: Unreserved Entry Pass - Rescheduling Flow
+details: &details
+  - &details_0
+    description: Detailed process of rescheduling an event with soft & confirm status.
+    mermaid: >-
+      sequenceDiagram
+        participant Buyer Platform (BAP)
+        participant Seller Platform (BPP)
+        Seller Platform (BPP)->>Buyer Platform (BAP):on_confirm
+        Buyer Platform (BAP)-->>Seller Platform (BPP): ACK
+        Buyer Platform (BAP)->>Seller Platform (BPP): update - with soft_update request
+        Seller Platform (BPP)-->>Buyer Platform (BAP):ACK
+        Seller Platform (BPP)->>Buyer Platform (BAP):on_update
+        Buyer Platform (BAP)-->>Seller Platform (BPP): ACK
+        Buyer Platform (BAP)->>Seller Platform (BPP): update - with confirm_update request
+        Seller Platform (BPP)-->>Buyer Platform (BAP):ACK
+        Seller Platform (BPP)->>Buyer Platform (BAP):on_update
+        Buyer Platform (BAP)-->>Seller Platform (BPP): ACK         
+steps: &steps
+  - &steps_0
+    summary: Provider confirms the request
+    api: on_confirm
+    details: &steps_0_details
+      - &steps_0_details_0
+        description: The provider has confirmed the request, but the buyer app received the request after the TTL had expired.
+        mermaid: >-
+          sequenceDiagram
+            participant Buyer Platform (BAP)
+            participant Seller Platform (BPP)
+            rect rgb(191, 223, 255)
+            Seller Platform (BPP)->>Buyer Platform (BAP):on_confirm
+            Buyer Platform (BAP)-->>Seller Platform (BPP): NACK 
+            end
+            Buyer Platform (BAP)->>Seller Platform (BPP): status
+            Seller Platform (BPP)-->>Buyer Platform (BAP):ACK
+            Seller Platform (BPP)->>Buyer Platform (BAP):on_status
+            Buyer Platform (BAP)-->>Seller Platform (BPP): ACK   
+    reference: if any
+    example: &steps_0_example
+      summary: Return confirmed ticket order with payment confirmation
+      value: &steps_0_example_value
+        $ref: ../../examples/unreserved-entry-pass/on_confirm/Return_confirmed_ticket_order_with_payment_confirmation.yaml
+ 
+  
+  
+  - &steps_1
+    summary: Buyer app requests to reschedule the ticket(Optional)
+    api: update
+    details: &steps_1_details
+      - &steps_1_details_0
+        description: Buyer app requests for rescheduling of ticket.
+        mermaid: >-
+          sequenceDiagram
+            participant Buyer Platform (BAP)
+            participant Seller Platform (BPP)
+            rect rgb(191, 223, 255)
+            Buyer Platform (BAP)->>Seller Platform (BPP): update - with soft_update request
+            Seller Platform (BPP)-->>Buyer Platform (BAP):ACK
+            end
+            Seller Platform (BPP)->>Buyer Platform (BAP):on_update
+            Buyer Platform (BAP)-->>Seller Platform (BPP): ACK
+    reference: if any
+    example: &steps_1_example
+      summary: Reschedule ticket booking
+      value: &steps_1_example_value
+        $ref: ../../examples/unreserved-entry-pass/update/soft_update_reschedule.yaml
+  - &steps_2
+    summary: Provider accepts/appends the terms of rescheduling(Optional)
+    api: on_update
+    details: &steps_2_details
+      - &steps_2_details_0
+        description: Provider accepts the terms of order and appends its own terms and
+          provides with latest order update.
+        mermaid: >-
+          sequenceDiagram
+            participant Buyer Platform (BAP)
+            participant Seller Platform (BPP)
+            Buyer Platform (BAP)->>Seller Platform (BPP): update - with soft_update request
+            Seller Platform (BPP)-->>Buyer Platform (BAP):ACK
+            rect rgb(191, 223, 255)
+            Seller Platform (BPP)->>Buyer Platform (BAP):on_update
+            Buyer Platform (BAP)-->>Seller Platform (BPP): ACK
+            end
+    reference: if any
+    example: &steps_2_example
+      summary: Reschedule ticket booking
+      value: &steps_2_example_value
+        $ref: ../../examples/unreserved-entry-pass/on_update/soft_update_reschedule.yaml
+  - &steps_3
+    summary: Buyer app confirms the reschedule request for ticket
+    api: update
+    details: &steps_3_details
+      - &steps_3_details_0
+        description: Buyer app gives the confirmation to reschedule the ticket.
+        mermaid: >-
+          sequenceDiagram
+            participant Buyer Platform (BAP)
+            participant Seller Platform (BPP)
+            rect rgb(191, 223, 255)
+            Buyer Platform (BAP)->>Seller Platform (BPP): update - with confirm_update request
+            Seller Platform (BPP)-->>Buyer Platform (BAP):ACK
+            end
+            Seller Platform (BPP)->>Buyer Platform (BAP):on_update
+            Buyer Platform (BAP)-->>Seller Platform (BPP): ACK
+    reference: if any
+    example: &steps_3_example
+      summary: Reschedule ticket booking
+      value: &steps_3_example_value
+        $ref: ../../examples/unreserved-entry-pass/update/confirm_update_reschedule.yaml
+  - &steps_4
+    summary: Provider accepts the terms of rescheduling
+    api: on_update
+    details: &steps_4_details
+      - &steps_4_details_0
+        description: Provider accepts the terms of order and provides with latest order
+          update.
+        mermaid: >-
+          sequenceDiagram
+            participant Buyer Platform (BAP)
+            participant Seller Platform (BPP)
+            Buyer Platform (BAP)->>Seller Platform (BPP): update - with confirm_update request
+            Seller Platform (BPP)-->>Buyer Platform (BAP):ACK
+            rect rgb(191, 223, 255)
+            Seller Platform (BPP)->>Buyer Platform (BAP):on_update
+            Buyer Platform (BAP)-->>Seller Platform (BPP): ACK
+            end 
+    reference: if any
+    example: &steps_4_example
+      summary: Reschedule ticket booking
+      value: &steps_4_example_value
+        $ref: ../../examples/unreserved-entry-pass/on_update/confirm_update_reschedule.yaml
